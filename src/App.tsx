@@ -8,6 +8,8 @@ import { BenchmarkShowcase } from './three/parts/BenchmarkShowcase'
 import { StudioLights } from './three/scene/StudioLights'
 import { StudioRoom } from './three/scene/StudioRoom'
 import { Workbench } from './three/scene/Workbench'
+import { AssemblyDemo } from './ui/preview/AssemblyDemo'
+import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
 import { Hud } from './ui/layout/Hud'
 import { FpsBadge } from './ui/layout/FpsBadge'
@@ -30,13 +32,15 @@ function readParams() {
   return {
     view: p.get('view') ?? 'hero',
     lab: p.get('ui') === 'lab',
+    assembly: p.get('ui') === 'assembly',
+    settlement: p.get('ui') === 'settlement',
     hud: p.get('hud') !== '0',
     debug: p.get('debug') === '1',
   }
 }
 
 export default function App() {
-  const { view, hud, debug, lab } = readParams()
+  const { view, hud, debug, lab, assembly, settlement } = readParams()
   if (lab) return <PanelLab />
   const preset = VIEWS[view] ?? VIEWS.hero
 
@@ -101,6 +105,8 @@ export default function App() {
           <Vignette eskil={false} offset={0.12} darkness={0.42} />
         </EffectComposer>
       </Canvas>
+      {assembly && <AssemblyDemo />}
+      {settlement && <SettlementDemo variant={new URLSearchParams(window.location.search).get('fail') === '1' ? 'fail' : 'success'} />}
       {hud && <Hud />}
       <FpsBadge showStats={debug} />
     </div>

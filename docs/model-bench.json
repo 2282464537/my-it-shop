@@ -1,0 +1,56 @@
+{
+  "measuredAt": "2026-11-27T15:48:53+08:00",
+  "source": "user-provided smoke test (15s timeout) + lead re-test",
+  "models": {
+    "nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "latencyS": 0.61,
+      "tools": true,
+      "verdict": "usable"
+    },
+    "mistralai/mistral-large-4-1t-a52b": {
+      "latencyS": 0.99,
+      "tools": true,
+      "verdict": "usable"
+    },
+    "stepfun-ai/step-5-preview": {
+      "latencyS": 0.81,
+      "tools": true,
+      "verdict": "usable"
+    },
+    "minimaxai/minimax-m3.1-flash": {
+      "latencyS": 1.8,
+      "tools": true,
+      "verdict": "usable"
+    },
+    "poolside/laguna-xs-2.1": {
+      "latencyS": 0.82,
+      "tools": true,
+      "verdict": "usable"
+    },
+    "nvidia/nemotron-3-ultra-550b-a55b": {
+      "latencyS": 0.5,
+      "tools": false,
+      "verdict": "review/analysis only"
+    },
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "latencyS": null,
+      "tools": true,
+      "verdict": "vision tasks"
+    },
+    "moonshotai/kimi-k3.1-pro": {
+      "latencyS": 15,
+      "tools": true,
+      "verdict": "too slow at max reasoning; do not use as fast worker"
+    },
+    "deepseek-v4.1-flash-free / free lane": {
+      "latencyS": null,
+      "tools": null,
+      "verdict": "429, do not dispatch"
+    }
+  },
+  "policy": {
+    "smokeTest": "one-line task, 60s timeout",
+    "onFailure": "switch model after 2 failures; lead does it after 3",
+    "resultFile": "it-shop/docs/model-bench.json"
+  }
+}

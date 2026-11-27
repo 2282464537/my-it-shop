@@ -1,0 +1,106 @@
+import type { CpuPart, GpuPart, MemPart, PsuPart, CasePart, CoolerPart, MbPart, SsdPart } from '../data/types'
+import type { AcceptanceCriterion } from '../sim/acceptance'
+
+export type OrderKind = 'office' | 'gaming' | 'stream' | 'workstation' | 'repair'
+export type CustomerType = 'student' | 'regular' | 'urgent' | 'weird' | 'enterprise'
+
+export interface Customer {
+  id: string
+  name: string
+  type: CustomerType
+  /** 0-100，影响耐心与议价 */
+  patience: number
+}
+
+export interface Order {
+  id: string
+  day: number
+  customer: Customer
+  kind: OrderKind
+  budget: number
+  deadlineDays: number
+  urgent: boolean
+  requirements: string[]
+  criteria: AcceptanceCriterion[]
+  /** 推荐配置（用于验收参考，不是唯一解） */
+  suggested: { cpuScore: number; gpuScore: number; storageGb: number }
+}
+
+const CUSTOMERS: Array<Omit<Customer, 'id'>> = [
+  { name: '小林同学', type: 'student', patience: 60 },
+  { name: '王姐', type: 'regular', patience: 85 },
+  { name: '外卖小哥阿杰', type: 'urgent', patience: 35 },
+  { name: '张总', type: 'enterprise', patience: 70 },
+  { name: '隔壁网吧老板', type: 'weird', patience: 45 },
+  { name: '退休李老师', type: 'regular', patience: 90 },
+]
+
+export interface OrderGenOptions {
+  day: number
+  /** 0-100，口碑越高订单预算越高 */
+  reputation: number
+  /** 随机种子，便于测试 */
+  seed?: number
+}
+
+/** 线性同余随机，保证同一 seed 产出稳定（可测） */
+function rng(seed: number) {
+  let s = seed % 2147483647
+  if (s <= 0) s += 2147483646
+  return () => {
+    s = (s * 16807) % 2147483647
+    return (s - 1) / 2147483646
+  }
+}
+
+/** 生成当日订单（纯函数，不依赖 UI） */
+export function generateOrders({ day, reputation, seed = day * 7919 + 17 }: OrderGenOptions): Order[] {
+  const rnd = rng(seed)
+  const count = Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0))
+  const repFactor = 0.9 + reputation / 500
+
+  const orders: Order[] = []
+  for (let i = 0; i < count; i++) {
+    const c = CUSTOMERS[Math.floor(rnd() * CUSTOMERS.length)]
+    const kindRoll = rnd()
+    const kind: OrderKind = kindRoll < 0.35 ? 'gaming' : kindRoll < 0.55 ? 'office' : kindRoll < 0.7 ? 'stream' : kindRoll < 0.85 ? 'workstation' : 'repair'
+    const baseBudget =
+      kind === 'office' ? 4500 : kind === 'gaming' ? 8000 : kind === 'stream' ? 11000 : kind === 'workstation' ? 16000 : 800
+    const budget = Math.round((baseBudget * repFactor * (0.9 + rnd() * 0.25)) / 10) * 10
+    const urgent = c.type === 'urgent' || rnd() < 0.15
+    const deadlineDays = urgent ? 1 : 2 + Math.floor(rnd() * 3)
+    const fps = kind === 'gaming' ? 100 : kind === 'stream' ? 80 : kind === 'workstation' ? 60 : 0
+
+    const criteria: AcceptanceCriterion[] = []
+    if (kind !== 'repair') {
+      if (fps > 0) criteria.push({ id: 'fps1080', label: '1080p 游戏帧数', kind: 'fps1080', target: fps })
+      criteria.push({ id: 'budget', label: '整机预算', kind: 'budget', target: budget })
+      criteria.push({ id: 'storage', label: '固态容量', kind: 'storageGb', target: kind === 'workstation' ? 2000 : 1000 })
+    }
+
+    const requirements =
+      kind === 'office' ? ['办公稳定，能开十几个网页', '安静，风扇别太吵', '预算别超太多']
+        : kind === 'gaming' ? ['1080p 高帧率', '能开直播软件', '以后能升级显卡']
+          : kind === 'stream' ? ['直播 + 游戏同开', '灯光好看一点', '声音别太吵']
+            : kind === 'workstation' ? ['渲染与大文件读写要快', '32GB 起步', '长期稳定']
+              : ['旧电脑点不亮', '尽量少换件', '当天能取']
+
+    orders.push({
+      id: 'ord-' + day + '-' + i,
+      day,
+      customer: { ...c, id: 'cus-' + c.type + '-' + i },
+      kind,
+      budget,
+      deadlineDays,
+      urgent,
+      requirements,
+      criteria,
+      suggested: {
+        cpuScore: kind === 'workstation' ? 85 : kind === 'gaming' ? 75 : 60,
+        gpuScore: kind === 'gaming' ? 80 : kind === 'stream' ? 70 : 40,
+        storageGb: kind === 'workstation' ? 2000 : 1000,
+      },
+    })
+  }
+  return orders
+}
