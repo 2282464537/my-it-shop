@@ -74,7 +74,7 @@ export function negotiateQuote({ quote, budget, partsCost, reputation, roll }: N
     return { outcome: 'reject', reputationDelta: -1, message: '这个价格太低，客户怀疑配件来路，直接走了。' }
   }
   if (over > 0) {
-    const acceptChance = 0.2 + reputation / 500
+    const acceptChance = Math.min(0.9, Math.max(0, 0.2 + reputation / 500))
     if (r < acceptChance) return { outcome: 'accept', reputationDelta: 0, message: '客户咬牙接受了，但明显有点勉强。' }
     if (r < acceptChance + 0.5) {
       return { outcome: 'counter', counterPrice: Math.max(partsCost, Math.round((budget + partsCost) / 2 / 10) * 10), reputationDelta: 0, message: '客户还价了，想按预算内成交。' }
@@ -82,10 +82,10 @@ export function negotiateQuote({ quote, budget, partsCost, reputation, roll }: N
     return { outcome: 'reject', reputationDelta: -2, message: '客户嫌贵，转身去了隔壁店，还留了句差评。' }
   }
   const markup = (quote - partsCost) / partsCost
-  if (markup > 0.45 && r < 0.3) {
-    return { outcome: 'counter', counterPrice: Math.round(quote * 0.9 / 10) * 10, reputationDelta: 0, message: '客户觉得报价偏高，要求便宜一点。' }
-  }
-  if (markup > 0.45 && r < 0.4) {
+  if (markup > 0.45) {
+    // 高加价：以还价/拒单为主，不接受原价
+    if (r < 0.3) return { outcome: 'counter', counterPrice: Math.max(partsCost, Math.round(quote * 0.9 / 10) * 10), reputationDelta: 0, message: '客户觉得报价偏高，要求打九折。' }
+    if (r < 0.7) return { outcome: 'counter', counterPrice: Math.max(partsCost, Math.round(quote * 0.85 / 10) * 10), reputationDelta: 0, message: '客户嫌贵，砍到八五折才肯谈。' }
     return { outcome: 'reject', reputationDelta: -1, message: '客户觉得被宰，直接走了。' }
   }
   return { outcome: 'accept', reputationDelta: 1, message: '客户觉得价格实在，爽快成交。' }

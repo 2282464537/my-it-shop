@@ -57,6 +57,8 @@ export function DayLoopDemo() {
   const dispatch = (action: Parameters<typeof dayReducer>[1]) => setState((s) => dayReducer(s, action))
 
   useEffect(() => {
+    const preset = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('step')
+    if (preset) return
     void loadDayState().then((saved) => { if (saved) setState(saved) })
   }, [])
   useEffect(() => {
