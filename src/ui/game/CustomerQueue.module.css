@@ -11,3 +11,8 @@
 .meta { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); }
 .req { margin: 2px 0 0; font-size: 11px; color: rgba(241, 233, 221, 0.65); }
 .pick { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(177, 143, 99, 0.4); background: rgba(177, 143, 99, 0.18); color: #f0e2cd; font-size: 12px; cursor: pointer; }
+.patience { height: 4px; border-radius: 2px; background: rgba(255, 235, 205, 0.1); margin: 6px 0 4px; overflow: hidden; }
+.patience span { display: block; height: 100%; border-radius: 2px; }
+.high { background: #9fd3a6; }
+.mid { background: #e7b46a; }
+.low { background: #d98282; }

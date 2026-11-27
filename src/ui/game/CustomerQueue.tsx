@@ -26,7 +26,11 @@ export function CustomerQueue({ customers, day, reputation, onPick }: CustomerQu
             <li key={c.id}>
               <div>
                 <p className={styles.name}>{c.name}</p>
-                <p className={styles.meta}>{TYPE_LABEL[c.type]} · 耐心 {c.patience} · 预算 ¥{order.budget}</p>
+                <p className={styles.meta}>{TYPE_LABEL[c.type]} · 预算 ¥{order.budget}</p>
+                <div className={styles.patience}>
+                  <span className={c.patience < 30 ? styles.low : c.patience < 60 ? styles.mid : styles.high} style={{ width: c.patience + '%' }} />
+                </div>
+                <p className={styles.meta}>耐心 {c.patience}{c.patience < 30 ? ' · 快流失了' : ''}</p>
                 <p className={styles.req}>{order.requirements[0]}</p>
               </div>
               <button className={styles.pick} onClick={() => onPick(c.id)}>接待</button>

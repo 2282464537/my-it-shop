@@ -1,0 +1,2 @@
+.wrap { display: flex; flex-direction: column; gap: 10px; }
+.toast { align-self: flex-start; padding: 8px 12px; border-radius: 8px; background: rgba(217, 130, 130, 0.16); border: 1px solid rgba(217, 130, 130, 0.4); color: #d98282; font-size: 12px; }

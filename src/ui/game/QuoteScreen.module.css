@@ -1,0 +1,5 @@
+.wrap { display: flex; gap: 16px; align-items: flex-start; }
+.customer { width: 300px; padding: 16px; border-radius: 14px; background: rgba(22, 25, 26, 0.9); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); backdrop-filter: blur(12px); }
+.customer h2 { margin: 0 0 6px; font-size: 17px; }
+.meta { margin: 0; font-size: 11px; color: var(--text-dim); line-height: 1.6; }
+.warn { margin: 8px 0 0; font-size: 11px; color: #e7b46a; }

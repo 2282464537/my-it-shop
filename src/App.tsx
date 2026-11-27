@@ -10,6 +10,8 @@ import { StudioRoom } from './three/scene/StudioRoom'
 import { Workbench } from './three/scene/Workbench'
 import { AssemblyDemo } from './ui/preview/AssemblyDemo'
 import { DayLoopDemo } from './ui/preview/DayLoopDemo'
+import { QuoteDemo } from './ui/preview/QuoteDemo'
+import { QueueDemo } from './ui/preview/QueueDemo'
 import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
 import { Hud } from './ui/layout/Hud'
@@ -36,13 +38,15 @@ function readParams() {
     assembly: p.get('ui') === 'assembly',
     settlement: p.get('ui') === 'settlement',
     day: p.get('ui') === 'day',
+    quote: p.get('ui') === 'quote',
+    queueDemo: p.get('ui') === 'queue',
     hud: p.get('hud') !== '0',
     debug: p.get('debug') === '1',
   }
 }
 
 export default function App() {
-  const { view, hud, debug, lab, assembly, settlement, day } = readParams()
+  const { view, hud, debug, lab, assembly, settlement, day, quote, queueDemo } = readParams()
   if (lab) return <PanelLab />
   const preset = VIEWS[view] ?? VIEWS.hero
 
@@ -110,6 +114,8 @@ export default function App() {
       {assembly && <AssemblyDemo />}
       {settlement && <SettlementDemo />}
       {day && <DayLoopDemo />}
+      {quote && <div style={{ position: 'fixed', inset: '84px 0 0 0', display: 'grid', placeItems: 'center' }}><QuoteDemo /></div>}
+      {queueDemo && <div style={{ position: 'fixed', top: 84, left: 24 }}><QueueDemo /></div>}
       {day && <div className="app-shell" style={{ pointerEvents: 'none' }} />}
       {hud && <Hud />}
       <FpsBadge showStats={debug} />

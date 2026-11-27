@@ -1,4 +1,5 @@
 export interface EventEffects {
+  stock?: number
   cash?: number
   reputation?: number
   priceModifier?: number
@@ -36,7 +37,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     id: 'rush-hour', title: '早高峰', description: '开门前就有人在门口等，今天上午客流明显更旺。',
     weight: 14,
     choices: [
-      { id: 'open-early', label: '提前半小时开门（多 1 位顾客）', effects: { customers: 1, reputation: 1 } },
+      { id: 'open-early', label: '提前开门（顾客+1、口碑+1，但自己少休息 1 小时）', effects: { customers: 1, reputation: 1, hours: -1 } },
       { id: 'normal', label: '按正常时间开门', effects: {} },
     ],
   },
@@ -62,14 +63,14 @@ export const SHOP_EVENTS: ShopEvent[] = [
     weight: 4,
     choices: [
       { id: 'buy-ups', label: '临时租 UPS（花 200，少损失 1 小时）', effects: { cash: -200, hours: -1 } },
-      { id: 'wait', label: '等来电（损失 2 小时）', effects: { hours: -2 } },
+      { id: 'wait', label: '等来电（损失 2 小时，省下 200）', effects: { hours: -2 } },
     ],
   },
   {
     id: 'parts-price-up', title: '配件涨价', description: '上游渠道涨价，今天拿货都要贵一点。',
     weight: 10,
     choices: [
-      { id: 'stock-up', label: '按涨价进货（价格 +8%，库存 +1）', effects: { priceModifier: 0.08 } },
+      { id: 'stock-up', label: '按涨价进货（价格+8%，保证不断货、多接 1 单）', effects: { priceModifier: 0.08, customers: 1, stock: 1 } },
       { id: 'delay', label: '少进一点，先卖库存（无影响）', effects: {} },
     ],
   },
@@ -85,7 +86,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     id: 'urgent-repair', title: '急修单', description: '外卖小哥的笔记本进水了，下午就要用，愿意加钱。',
     weight: 12,
     choices: [
-      { id: 'take', label: '接急修（今天小费 +80，多 1 位顾客）', effects: { tipBonus: 80, customers: 1 } },
+      { id: 'take', label: '接急修（小费+80、顾客+1，但占掉 1 小时工作台）', effects: { tipBonus: 80, customers: 1, hours: -1 } },
       { id: 'skip', label: '不接，先保正常订单', effects: {} },
     ],
   },
@@ -102,7 +103,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     id: 'used-deal', title: '二手捡漏', description: '二手市场有人出一张成色不错的显卡，价格明显低于行情。',
     weight: 8,
     choices: [
-      { id: 'buy', label: '收下（现金 -600，库存 +1）', effects: { cash: -600 } },
+      { id: 'buy', label: '收下（现金−450，库存+1，可翻新转卖）', effects: { cash: -450, stock: 1 } },
       { id: 'pass', label: '不碰，怕有暗病', effects: {} },
     ],
   },
@@ -120,7 +121,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     weight: 7,
     condition: (c) => c.level >= 2,
     choices: [
-      { id: 'overtime', label: '自己顶上（损失 1 小时）', effects: { hours: -1 } },
+      { id: 'overtime', label: '自己顶上（省 150，损失 1 小时）', effects: { hours: -1 } },
       { id: 'hire-temp', label: '临时找人（花 150）', effects: { cash: -150 } },
     ],
   },
@@ -129,7 +130,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     weight: 5,
     choices: [
       { id: 'fix-now', label: '立刻修（花 180，不损失时间）', effects: { cash: -180 } },
-      { id: 'borrow', label: '先借隔壁的（口碑 -1，损失 1 小时）', effects: { reputation: -1, hours: -1 } },
+      { id: 'borrow', label: '先借隔壁的（省 180，口碑−1，损失 1 小时）', effects: { reputation: -1, hours: -1 } },
     ],
   },
 ]
@@ -145,9 +146,12 @@ function rng(seed: number) {
 }
 
 /** 每天抽 1–2 个事件，按权重与条件过滤 */
-export function rollEvents(ctx: EventContext, seed: number): ShopEvent[] {
+export function rollEvents(ctx: EventContext, seed: number, recentIds: string[] = []): ShopEvent[] {
   const rnd = rng(seed)
-  const pool = SHOP_EVENTS.filter((e) => !e.condition || e.condition(ctx))
+  const eligible = SHOP_EVENTS.filter((e) => !e.condition || e.condition(ctx))
+  // 避免连续两天重复：优先排除昨天出现过的事件，池子不够再放开
+  const filtered = eligible.filter((e) => !recentIds.includes(e.id))
+  const pool = filtered.length >= 2 ? filtered : eligible
   const pickOne = () => {
     const total = pool.reduce((s, e) => s + e.weight, 0)
     let roll = rnd() * total

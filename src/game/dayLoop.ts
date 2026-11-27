@@ -44,6 +44,7 @@ export interface DayState {
   resolvedEvents: string[]
   priceModifier: number
   tipBonus: number
+  stock: number
   stats: DayStats
 }
 
@@ -65,7 +66,7 @@ const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, cash, reputation, level,
-    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0,
+    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0,
     stats: { ...emptyStats },
   }
 }
@@ -83,6 +84,7 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
     reputation: Math.max(0, Math.min(100, s.reputation + (effects.reputation ?? 0))),
     priceModifier: s.priceModifier + (effects.priceModifier ?? 0),
     tipBonus: s.tipBonus + (effects.tipBonus ?? 0),
+    stock: s.stock + (effects.stock ?? 0),
     hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
   }
 }
