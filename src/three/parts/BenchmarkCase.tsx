@@ -41,8 +41,9 @@ export function BenchmarkCase({ position = [0, 0, 0], rotationY = 0, openSide = 
         map: panelMap,
         transparent: true,
         alphaTest: 0.35,
-        metalness: 0.85,
-        roughness: 0.5,
+        color: '#798087',
+        metalness: 0.35,
+        roughness: 0.68,
         side: THREE.DoubleSide,
       }),
     [panelMap],
@@ -186,6 +187,21 @@ export function BenchmarkCase({ position = [0, 0, 0], rotationY = 0, openSide = 
         </group>
       )}
 
+      {/* 面板缝隙与铭牌 */}
+      <mesh
+        geometry={mergedBoxes([
+          { size: [W - 0.03, 0.0016, 0.003], pos: [0, Hc - 0.024, D / 2 - 0.024] },
+          { size: [W - 0.03, 0.0016, 0.003], pos: [0, 0.024, D / 2 - 0.024] },
+          { size: [0.0016, Hc - 0.05, 0.003], pos: [-W / 2 + 0.018, Hc / 2, D / 2 - 0.024] },
+          { size: [0.0016, Hc - 0.05, 0.003], pos: [W / 2 - 0.018, Hc / 2, D / 2 - 0.024] },
+        ])}
+        material={materials.rubber}
+      />
+      <mesh position={[0.0, 0.03, D / 2 + 0.001]}>
+        <planeGeometry args={[0.07, 0.02]} />
+        <meshStandardMaterial color="#c9d3d8" metalness={0.9} roughness={0.3} />
+      </mesh>
+
       {/* 脚垫 */}
       <mesh geometry={feet} material={materials.rubber} name="feature:feet" />
 
@@ -246,16 +262,26 @@ export function BenchmarkCase({ position = [0, 0, 0], rotationY = 0, openSide = 
         <mesh material={materials.darkPlastic} position={[0.055, 0.04, -0.02]}>
           <boxGeometry args={[0.012, 0.09, 0.07]} />
         </mesh>
-        {/* 已装显卡 */}
-        <mesh material={materials.shroudPaint} position={[0.1, -0.06, 0.0]}>
-          <boxGeometry args={[0.13, 0.05, 0.28]} />
-        </mesh>
-        <mesh material={materials.darkPlastic} position={[0.1, -0.033, -0.06]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.004, 20]} />
-        </mesh>
-        <mesh material={materials.darkPlastic} position={[0.1, -0.033, 0.06]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.004, 20]} />
-        </mesh>
+        {/* 已装显卡：背板 + 导流罩 + 风扇环 + 挡板 + 供电线 */}
+        <group position={[0.1, -0.06, 0.0]} name="case-gpu">
+          <mesh material={materials.shroudPaint} position={[0, -0.018, 0]}>
+            <boxGeometry args={[0.125, 0.032, 0.28]} />
+          </mesh>
+          <mesh material={materials.steel} position={[0, 0.014, 0]}>
+            <boxGeometry args={[0.13, 0.003, 0.272]} />
+          </mesh>
+          {[-0.085, 0.085].map((z) => (
+            <mesh key={z} rotation-x={Math.PI / 2} material={materials.darkPlastic} position={[0, -0.035, z]}>
+              <torusGeometry args={[0.046, 0.004, 6, 28]} />
+            </mesh>
+          ))}
+          <mesh material={materials.steel} position={[0, -0.006, -0.143]}>
+            <boxGeometry args={[0.13, 0.05, 0.004]} />
+          </mesh>
+          <mesh material={materials.blackPlastic} position={[0.0, 0.0, 0.143]}>
+            <boxGeometry args={[0.03, 0.012, 0.01]} />
+          </mesh>
+        </group>
       </group>
 
       {/* 后置风扇 */}

@@ -6,7 +6,7 @@ export function StudioLights() {
       <hemisphereLight args={['#c3d0de', '#2a231c', 0.35]} />
       <directionalLight
         position={[2.1, 2.7, 1.5]}
-        intensity={2.2}
+        intensity={1.9}
         color="#ffd9b3"
         castShadow
         shadow-mapSize-width={1024}
@@ -29,7 +29,7 @@ export function StudioLights() {
         target-position={[0.1, 0.8, -0.6]}
         angle={0.9}
         penumbra={0.75}
-        intensity={14}
+        intensity={9}
         distance={4}
         decay={2}
         color="#ffd7a6"

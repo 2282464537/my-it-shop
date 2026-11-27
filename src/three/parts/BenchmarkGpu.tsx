@@ -68,6 +68,35 @@ export function BenchmarkGpu({ position = [0, 0, 0], rotationY = 0 }: Props) {
     [],
   )
 
+  const coverTrim = useMemo(
+    () =>
+      mergedBoxes([
+        { size: [L * 0.995, 0.0016, 0.003], pos: [0, T / 2 - 0.0002, H * 0.4955] },
+        { size: [L * 0.995, 0.0016, 0.003], pos: [0, T / 2 - 0.0002, -H * 0.4955] },
+        { size: [0.003, 0.0016, H * 0.99], pos: [-L * 0.4955, T / 2 - 0.0002, 0] },
+        { size: [0.003, 0.0016, H * 0.99], pos: [L * 0.4955, T / 2 - 0.0002, 0] },
+      ]),
+    [],
+  )
+
+  const coverScrews = useMemo(
+    () =>
+      mergedCylinders(
+        [
+          [-L * 0.465, H * 0.45],
+          [L * 0.465, H * 0.45],
+          [-L * 0.465, -H * 0.45],
+          [L * 0.465, -H * 0.45],
+        ].map(([x, z]) => ({
+          radius: 0.0028,
+          length: 0.0022,
+          pos: [x, T / 2 + 0.0002, z] as [number, number, number],
+          axis: 'y' as const,
+        })),
+      ),
+    [],
+  )
+
   const backplateVents = useMemo(
     () =>
       mergedBoxes(
@@ -180,6 +209,10 @@ export function BenchmarkGpu({ position = [0, 0, 0], rotationY = 0 }: Props) {
 
       {/* 导流罩顶盖（三孔，带倒角） */}
       <mesh geometry={coverGeo} material={materials.shroudPaint} position={[0, T / 2 - 0.004, 0]} name="feature:top-rails" />
+
+      {/* 顶盖倒角边条 + 四角螺丝 */}
+      <mesh geometry={coverTrim} material={materials.casePaint} />
+      <mesh geometry={coverScrews} material={materials.darkSteel} />
 
       {/* 侧裙与端盖（倒角结构） */}
       <mesh geometry={skirts} material={materials.shroudPaint} />

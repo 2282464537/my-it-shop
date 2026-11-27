@@ -50,23 +50,25 @@ export function mergedCylinders(specs: CylSpec[]): THREE.BufferGeometry {
  * 单把风扇的曲面叶片：沿半径方向分段 + 弦向扭转，形成真实桨叶曲面。
  * 返回单叶片几何，可与 rotateY 复制合并。
  */
-export function fanBladeGeometry(radius: number, bladeCount: number, chordRatio = 0.42): THREE.BufferGeometry {
-  const rows = 8
-  const cols = 4
+export function fanBladeGeometry(radius: number, bladeCount: number, chordRatio = 0.46): THREE.BufferGeometry {
+  const rows = 7
+  const cols = 5
   const positions: number[] = []
   const indices: number[] = []
-  const span = (Math.PI * 2 / bladeCount) * 1.06
+  const span = (Math.PI * 2 / bladeCount) * 1.12
   for (let i = 0; i <= rows; i++) {
     const t = i / rows
-    const r = radius * (0.24 + 0.76 * t)
-    const sweep = 0.5 * t * t
-    const chord = radius * chordRatio * (0.8 + 0.5 * t)
+    const r = radius * (0.2 + 0.8 * t)
+    const chord = radius * chordRatio * (1.08 - 0.42 * t * t)
+    const pitch = (0.42 + 0.3 * t) * Math.PI / 2
+    const sweep = 0.55 * t * t
     for (let j = 0; j <= cols; j++) {
       const u = j / cols
       const a = (u - 0.5) * span + sweep
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
-      const y = (u - 0.5) * chord * 0.22 + 0.0012 + t * 0.002
+      const camber = Math.sin(Math.PI * u) * chord * 0.1
+      const y = Math.sin(pitch) * (u - 0.5) * chord * 0.6 + camber + 0.0014 + t * radius * 0.03
       positions.push(x, y, z)
     }
   }

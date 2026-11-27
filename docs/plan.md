@@ -90,3 +90,21 @@ it-shop/
 - Wave 1 v2 已完成并按用户清单重做，四张 1600×900 截图在 docs/shots/。
 - 性能：117 draw calls（≤120）、≈17k tris、RTX 3060 上 165 FPS（headless D3D11，未开 vsync）。
 - **等待用户审图**；未启动 Wave 2 数据/UI 子 agent。
+## 8. 用户定的执行约束（2026-11-27 15:07）
+
+### A 美术精修时间盒
+- **1 轮，60 分钟硬上限**（15:07 起算）：最多 3 次 build+截图循环，交付 4 张图（3 gameplay + 1 微距）。
+- 本轮只做材质/结构精修：程序化 normal+roughness+AO、各向异性金属、clearcoat 塑料、sheen 橡胶、transmission 玻璃、翼型叶片、机箱内完整显卡、深色 PCB、倒角/缝隙/螺丝/贴花/磨损。
+- **硬停条件**：到点或 3 次循环后，gameplay 距离（1.2–1.8m 斜俯视）仍像积木 → 三件标杆件转 C（外部 GLB），但 Wave 2 不停、不为此另开轮次。
+
+### 验收口径
+- 1.2–1.8m 斜俯视；GPU/机箱/主板一眼可辨；材质三件有区分；无大面积纯灰；8/10 特征可见。
+- 出图：3 张 gameplay + 1 张微距，1600×900，带 ?debug=1。
+
+### Wave 2 派工顺序（与 A 并行）
+1. **rules-data**：kimi-k3.1-pro @ max → src/data / src/sim / tests（30 件配件、兼容/功耗/性能/报价/验收/经济、≥60 测试）
+2. **ui-panels**：minimax-m3.1-flash @ deep → src/ui/panels + src/ui/preview（订单/报价/清单/验收/知识卡/翻车收藏/升级面板）
+3. **lead（我）**：src/three 美术精修 + src/game 状态/存档 + App 集成 + build/test/review
+4. 收尾审查：nemotron-3-ultra-550b（只写 tests，等前两项完成后派）
+
+写域互斥：子 agent 不改 package.json / vite / tsconfig / lockfile，不装依赖、不跑 pnpm build。
