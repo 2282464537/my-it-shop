@@ -29,6 +29,25 @@
 ### 测试
 - `tests/game/inventory.test.ts` 13 例：开局库存、缺件判定、替代兼容性、交期与加急、在途入库、三种判定、交付扣件、日循环四件套。
 
+## Done（phase 3 · 夜间批次 2：员工系统 + 工资固定成本）
+
+### 规则（`src/data/staff.ts` + `src/game/staff.ts`，纯函数）
+- 人才市场 4 人：技师（小周 45 / 老何 85）、前台（阿梅 60 / 阿燕 82），标日薪与技能。
+- **工时**：装配 60 分钟 → 技师 45→49 分钟、85→40 分钟（封顶 40）；换屏 30 → 最低 22 分钟。
+- **前台**：接受度加成 = 技能/100×5%（最高 5%）；**无翻车日**额外 +1 口碑，有翻车不加。
+- **钱**：签约费 = 半天工资；日薪计入打烊固定成本（和房租同一条欠款链路）；解雇赔 3 天工资。
+
+### 接进日循环
+- `DayState.staff`、`HIRE` / `FIRE` 动作；`ACCEPT_ORDER` / `SETTLE_DONE` 的工时改读 `assemblyMinutes` / `repairMinutes`（技师生效）。
+- `settleFixedCosts` 的 `due` 增加 payroll，`lastCosts.payroll` 进日报。
+
+### UI
+- 采购页新增 `StaffPanel`：现有员工（解雇带赔偿价）、在招候选（技能/日薪/签约费）、日薪合计。
+- 日报新增「员工工资」一行；结构稿 `docs/shots/staff-payroll.svg`。
+
+### 测试
+- `tests/game/staff.test.ts` 8 例：工时封顶、接受度上限、录用/重复雇/钱不够、解雇赔偿、工资结算与欠款、前台口碑、接单工时、人才市场自洽。
+
 ## Known issues（本轮环境）
 - 本机沙箱禁止 node 派生任何子进程（`spawn EPERM`），`vitest`（esbuild 服务）与 `vite build` 都无法运行。
 - 绕行方案：`.night-verify/`（已 gitignore）用 `tsc` 把 `tests/`+`src/` 编成 CommonJS，再用 25 行 vitest 兼容 shim 跑；断言 API 覆盖 `toBe/toEqual/toHaveLength/比较/not`。**这只能替代单测，不能验证打包**——`vite build` 需要早班在有权限的环境重跑。
