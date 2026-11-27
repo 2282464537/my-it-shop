@@ -45,8 +45,8 @@ export interface NegotiationInput {
   budget: number
   partsCost: number
   reputation: number
-  /** 0-1 随机数，测试可注入 */
-  roll?: number
+  /** 0-1 随机数：由调用方注入（UI 用 Math.random，测试用固定值），sim 层自己不产生随机数 */
+  roll: number
 }
 
 export type NegotiationOutcome = 'accept' | 'counter' | 'reject'
@@ -68,7 +68,7 @@ export interface NegotiationResult {
  * - 其余接受
  */
 export function negotiateQuote({ quote, budget, partsCost, reputation, roll }: NegotiationInput): NegotiationResult {
-  const r = roll ?? Math.random()
+  const r = roll
   const over = quote - budget
   if (quote < partsCost) {
     return { outcome: 'reject', reputationDelta: -1, message: '这个价格太低，客户怀疑配件来路，直接走了。' }

@@ -23,7 +23,7 @@ export function QuoteScreen({ customer, order, partsCost, costLines, reputation,
   const overBudget = quote > order.budget
 
   const confirm = () => {
-    const result = negotiateQuote({ quote, budget: order.budget, partsCost, reputation })
+    const result = negotiateQuote({ quote, budget: order.budget, partsCost, reputation, roll: Math.random() })
     if (result.outcome === 'accept') {
       onAccept(quote, result.reputationDelta)
       return
