@@ -228,6 +228,28 @@ const CORE_EVENTS: ShopEvent[] = [
 /** 事件池 = 基础事件 + 负面事件（数据在 data/story.ts） */
 export const SHOP_EVENTS: ShopEvent[] = [...CORE_EVENTS, ...NEGATIVE_EVENTS, ...RIVAL_EVENTS]
 
+
+/** 事件池统计：给平衡测试用的体检表（权重占比、可选事件数） */
+export interface EventPoolStats {
+  eligible: number
+  totalWeight: number
+  rivalShare: number
+  negativeShare: number
+}
+
+export function eventPoolStats(ctx: EventContext): EventPoolStats {
+  const eligible = SHOP_EVENTS.filter((e) => !e.condition || e.condition(ctx))
+  const totalWeight = eligible.reduce((sum, e) => sum + e.weight, 0)
+  const rivalIds = new Set(RIVAL_EVENTS.map((e) => e.id))
+  const negativeIds = new Set(NEGATIVE_EVENTS.map((e) => e.id))
+  const weightOf = (ids: Set<string>) => eligible.filter((e) => ids.has(e.id)).reduce((sum, e) => sum + e.weight, 0)
+  return {
+    eligible: eligible.length,
+    totalWeight,
+    rivalShare: totalWeight > 0 ? weightOf(rivalIds) / totalWeight : 0,
+    negativeShare: totalWeight > 0 ? weightOf(negativeIds) / totalWeight : 0,
+  }
+}
 /** 线性同余，保证同一 seed 抽到相同事件（可测） */
 function rng(seed: number) {
   let s = seed % 2147483647
