@@ -198,6 +198,15 @@
 
 **压缩状态**：`compress` 已累计 11 次 `reason=exhausted`（含单独压 1.1K 的极小范围），确认是外部分摘要服务额度耗尽，非范围过大。后续轮次请开新会话。
 
+
+## 07:30–07:50 · 确定性回正（提交见下，测试 233）
+
+- 审计 `src/sim` / `src/game` 里的随机与时间调用：持久化时间戳（`packDaySave` / `flops.createdAt`）可接受；**发现 `sim/quote.ts` 的 `roll ?? Math.random()` 让 sim 层自带随机**，违反手册里「sim 全是纯函数、确定性、可单测」。
+- 修法：`NegotiationInput.roll` 改为必填，随机性移到调用方（`QuoteScreen` 传 `Math.random()`），测试本来就注入固定值 → 233/233 全绿、`tsc --noEmit` 通过。
+- 其余 `Math.random` 只出现在 UI 层（`PhoneRepairScreen` / `DayLoopDemo`），符合分层。
+
+**压缩**：`compress` 已 14 次 `reason=exhausted`（含 1.1K 极小范围），确认服务额度耗尽，停止重试。
+
 **给下一任/早班的三句话**
 - 先跑 `corepack pnpm test && corepack pnpm build`，再决定是否并回 master（分支未合，master 仍是最后可玩版本）。
 - 若要继续加功能，**开新会话**读 `overnight-log.md` + `status.md`，别在这个会话里接着改。
