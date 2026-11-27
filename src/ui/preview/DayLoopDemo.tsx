@@ -16,6 +16,7 @@ import { ReportScreen } from '../game/ReportScreen'
 import { ShopScreen } from '../game/ShopScreen'
 import { InventoryPanel } from '../game/InventoryPanel'
 import { StaffPanel } from '../game/StaffPanel'
+import { RecyclePanel } from '../game/RecyclePanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
@@ -577,6 +578,13 @@ export function DayLoopDemo() {
             staff={state.staff}
             onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
             onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
+          />
+          <RecyclePanel
+            cash={state.cash}
+            stock={state.recycleStock}
+            onBuy={(listingId) => dispatch({ type: 'BUY_USED', listingId })}
+            onRefurbish={(unitId) => dispatch({ type: 'REFURBISH', unitId })}
+            onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
           />
           </div>
         )

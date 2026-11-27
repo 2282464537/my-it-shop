@@ -5,6 +5,7 @@ import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
 import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
 import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
+import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, refurbCost, refurbish, resalePrice, type RecycledUnit } from './recycle'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -79,6 +80,8 @@ export interface DayState {
   inbound: InboundShipment[]
   /** 已雇员工（工资每天打烊结算） */
   staff: Staff[]
+  /** 二手回收货架（每天贬值） */
+  recycleStock: RecycledUnit[]
   stats: DayStats
 }
 
@@ -94,6 +97,9 @@ export type DayAction =
   | { type: 'BUY_SKU'; skuId: string; units: number; expedite?: boolean }
   | { type: 'HIRE'; candidateId: string }
   | { type: 'FIRE'; staffId: string }
+  | { type: 'BUY_USED'; listingId: string }
+  | { type: 'REFURBISH'; unitId: string }
+  | { type: 'SELL_USED'; unitId: string }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'START_SHOPPING' }
@@ -108,7 +114,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [], staff: [],
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [],
     stats: { ...emptyStats },
   }
 }
@@ -306,6 +312,36 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (state.cash < fee) return state
       return { ...state, cash: state.cash - fee, staff: fireStaff(state.staff ?? [], member.id) }
     }
+    case 'BUY_USED': {
+      const listing = listingById(action.listingId)
+      if (!listing) return state
+      const price = offerPrice(listing)
+      if (state.cash < price) return state
+      const stock = state.recycleStock ?? []
+      return { ...state, cash: state.cash - price, recycleStock: [...stock, buyUsed(listing, state.day, stock.length)] }
+    }
+    case 'REFURBISH': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit || !canRefurbish(unit)) return state
+      const cost = refurbCost(unit)
+      if (state.cash < cost) return state
+      return {
+        ...state,
+        cash: state.cash - cost,
+        recycleStock: (state.recycleStock ?? []).map((u) => (u.id === unit.id ? refurbish(u) : u)),
+      }
+    }
+    case 'SELL_USED': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit) return state
+      const price = resalePrice(unit)
+      return {
+        ...state,
+        cash: state.cash + price,
+        totalProfit: (state.totalProfit ?? 0) + price,
+        recycleStock: (state.recycleStock ?? []).filter((u) => u.id !== unit.id),
+      }
+    }
     case 'NEXT_DAY': {
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
       return {
@@ -326,6 +362,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         priceModifier: 0,
         tipBonus: 0,
         stats: { ...emptyStats },
+        recycleStock: decayValue(state.recycleStock ?? [], 1),
         lastCosts: undefined,
       }
     }
