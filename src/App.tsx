@@ -9,6 +9,10 @@ import { StudioLights } from './three/scene/StudioLights'
 import { StudioRoom } from './three/scene/StudioRoom'
 import { Workbench } from './three/scene/Workbench'
 import { AssemblyDemo } from './ui/preview/AssemblyDemo'
+import { PlacementDemo } from './ui/preview/PlacementDemo'
+import { PlacementAnim } from './three/assembly/PlacementAnim'
+import { PhoneRepairDemo } from './ui/preview/PhoneRepairDemo'
+import { PhoneRepair3D } from './three/assembly/PhoneRepair3D'
 import { DayLoopDemo } from './ui/preview/DayLoopDemo'
 import { QuoteDemo } from './ui/preview/QuoteDemo'
 import { QueueDemo } from './ui/preview/QueueDemo'
@@ -27,6 +31,7 @@ const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number; openCase?: b
   case: { pos: [0.18, 1.16, -0.1], target: [-0.6, 0.92, -0.64], fov: 40, openCase: true },
   mb: { pos: [0.17, 1.2, -0.05], target: [0.17, 0.762, -0.56], fov: 28 },
   top: { pos: [0.0, 3.4, -0.55], target: [0.0, 0.7, -0.6], fov: 42 },
+  stage: { pos: [0.72, 1.16, 1.0], target: [0.03, 0.92, -0.5], fov: 40 },
 }
 
 function readParams() {
@@ -36,6 +41,8 @@ function readParams() {
     view: p.get('view') ?? 'hero',
     lab: p.get('ui') === 'lab',
     assembly: p.get('ui') === 'assembly',
+    placement: p.get('ui') === 'placement',
+    repair: p.get('ui') === 'repair',
     settlement: p.get('ui') === 'settlement',
     day: p.get('ui') === 'day',
     quote: p.get('ui') === 'quote',
@@ -46,9 +53,10 @@ function readParams() {
 }
 
 export default function App() {
-  const { view, hud, debug, lab, assembly, settlement, day, quote, queueDemo } = readParams()
+  const { view, hud, debug, lab, assembly, placement, repair, settlement, day, quote, queueDemo } = readParams()
   if (lab) return <PanelLab />
   const preset = VIEWS[view] ?? VIEWS.hero
+  const stageUi = assembly || placement || repair
 
   return (
     <div className="app-shell">
@@ -69,7 +77,9 @@ export default function App() {
         <Suspense fallback={null}>
           <StudioRoom />
           <Workbench />
-          <BenchmarkShowcase openCase={preset.openCase} />
+          {!stageUi && <BenchmarkShowcase openCase={preset.openCase} />}
+          {(assembly || placement) && <PlacementAnim />}
+          {(repair || day) && <PhoneRepair3D />}
           <ContactShadows
             position={[-0.1, 0.7535, -0.55]}
             scale={2.6}
@@ -112,6 +122,8 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       {assembly && <AssemblyDemo />}
+      {placement && <PlacementDemo />}
+      {repair && <PhoneRepairDemo />}
       {settlement && <SettlementDemo />}
       {day && <DayLoopDemo />}
       {quote && <div style={{ position: 'fixed', inset: '84px 0 0 0', display: 'grid', placeItems: 'center' }}><QuoteDemo /></div>}

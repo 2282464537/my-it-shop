@@ -28,3 +28,9 @@
 | 2026-11-27 15:52 | 交付结算弹层（主 agent） | lead | deepseek-v4.1-flash-1017 | max | 成功 | SettlementOverlay + ?ui=settlement |
 | 2026-11-27 15:53 | T4 步骤机 + 订单生成器 + 存档 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 53 测试全绿；?ui=assembly |
 | 2026-11-27 16:04 | mistral 冒烟测试返回 | smoke-mistral | mistralai/mistral-large-4-1t-a52b | high | 通过但极慢 | 工具可用，耗时约 13 分钟，超出 60s 冒烟预算；标记为“仅批处理” |
+
+| 2026-11-27 19:05 | T4 placement 纯状态机 + 13 单测 | lead | deepseek-v4.1-flash-1017 | max | 成功 | fly/snap/screw、吸附点、跳过、音效映射；94 例全绿 |
+| 2026-11-27 19:10 | T4 PlacementAnim + WebAudio + AssemblyDemo 托盘/插槽 | lead | deepseek-v4.1-flash-1017 | max | 成功 | useFrame 补间、螺丝刀旋转、直接安装无障碍备选；?ui=placement 演示 |
+| 2026-11-27 19:20 | 1B phoneRepair 会话/结算扩展 + 7 单测 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 3 层/4 工具/4 风险/3 档屏；repairOutcome、repairCriteria |
+| 2026-11-27 19:25 | 1B PhoneRepairScreen + PhoneRepair3D + 日循环接线 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 真实维修单、报价接单、拆机、结算、翻车收藏持久化 |
+| 2026-11-27 19:30 | 1B 完整流程测试 + 截图/GIF | lead | deepseek-v4.1-flash-1017 | max | 成功 | repairFlow 3 例；107 例全绿；build 通过；GIF/截图见 docs/shots |

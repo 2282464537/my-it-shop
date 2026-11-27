@@ -1,7 +1,9 @@
 import type { Customer, Order } from '../game/orders'
 import type { EventEffects, ShopEvent } from '../data/events'
+import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
+import type { ScreenGrade } from './phoneRepair'
 
-/** 日循环阶段（老爹汉堡店式连续经营，不是关卡） */
+/** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
   | 'DayStart'
   | 'RandomEvent'
@@ -52,17 +54,19 @@ export interface DayState {
   stock: number
   purchases: string[]
   history: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
+  /** 翻车收藏（随日存档持久化） */
+  flops: FlopRecord[]
   stats: DayStats
 }
 
 export type DayAction =
   | { type: 'START_DAY'; day?: number }
   | { type: 'RESOLVE_EVENT'; choiceId: string }
-  | { type: 'PICK_CUSTOMER'; customerId: string }
-  | { type: 'ACCEPT_ORDER'; quote: number }
+  | { type: 'PICK_CUSTOMER'; customerId: string; order?: Order }
+  | { type: 'ACCEPT_ORDER'; quote: number; grade?: ScreenGrade }
   | { type: 'REJECT_ORDER' }
   | { type: 'FINISH_BUILD' }
-  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number }
+  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'END_SHOPPING' }
@@ -74,7 +78,7 @@ const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
-    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [],
+    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     stats: { ...emptyStats },
   }
 }
@@ -120,12 +124,14 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'PICK_CUSTOMER': {
       const customer = state.queue.find((c) => c.id === action.customerId)
       if (!customer) return state
-      return { ...state, current: { customer, order: undefined as unknown as Order }, phase: 'OrderQuote' }
+      return { ...state, current: { customer, order: action.order as Order }, phase: 'OrderQuote' }
     }
     case 'ACCEPT_ORDER': {
       if (!state.current) return state
       if (state.clock >= CLOSE_MINUTES) return state
-      return { ...state, clock: Math.min(CLOSE_MINUTES, state.clock + 60), hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), current: { ...state.current, order: { ...(state.current.order as Order), quotedPrice: action.quote } as Order }, phase: 'Workbench' }
+      const order: Order = { ...(state.current.order as Order), quotedPrice: action.quote }
+      if (order.repair && action.grade) order.repair = { ...order.repair, grade: action.grade }
+      return { ...state, clock: Math.min(CLOSE_MINUTES, state.clock + 60), hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), current: { ...state.current, order }, phase: 'Workbench' }
     }
     case 'REJECT_ORDER': {
       return { ...state, current: undefined, phase: 'CustomerQueue' }
@@ -143,8 +149,17 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       }
       const reputation = Math.max(0, Math.min(100, state.reputation + (action.success ? 2 : -4)))
       const entry = { id: 'h' + state.history.length, customer: state.current?.customer.name ?? '顾客', amount: action.income, status: (action.success ? 'paid' : 'failed') as 'paid' | 'failed' }
+      const flops = action.success
+        ? state.flops ?? []
+        : addFlop(state.flops ?? [], makeFlop({
+            day: state.day,
+            customer: state.current?.customer.name ?? '顾客',
+            kind: action.flopKind ?? 'pc',
+            reason: action.flopReason ?? '交付失败',
+            loss: Math.max(0, action.cost - action.income),
+          }))
       return {
-        ...state, stats, reputation,
+        ...state, stats, reputation, flops,
         cash: state.cash + action.income + action.tip - action.cost,
         phase: 'OrderSettlement',
         history: [entry, ...state.history].slice(0, 10),

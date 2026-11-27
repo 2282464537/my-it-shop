@@ -8,7 +8,13 @@
 .primary { background: rgba(159, 211, 166, 0.16); color: #d9f0dc; border-color: rgba(159, 211, 166, 0.32); }
 .ghost { background: transparent; color: var(--text-dim); }
 .danger { background: rgba(217, 130, 130, 0.12); color: #d98282; border-color: rgba(217, 130, 130, 0.32); }
+.primary:disabled { opacity: 0.35; cursor: not-allowed; }
 .big { font-size: 34px; color: #9fd3a6; font-weight: 600; }
 .report { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
 .report li { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); }
 .report b { color: #eadcc7; font-weight: 500; }
+.gradeRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grade, .gradeOn { text-align: left; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.03); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 10px; }
+.grade b, .gradeOn b { font-size: 12px; color: #e7b46a; }
+.grade small, .gradeOn small { font-size: 9px; color: var(--text-dim); }
+.gradeOn { border-color: rgba(231,180,106,0.65); background: rgba(231,180,106,0.13); }

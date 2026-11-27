@@ -20,13 +20,19 @@ export interface AssemblyPanelProps {
   onPick: (slot: SlotId, partId: string) => void
   onUndo: (slot: SlotId) => void
   onFinish: () => void
+  /** 当前托盘选中的配件（用于“先选配件、再点插槽”的放置流程） */
+  selectedPartId?: string | null
+  onSelectPart?: (partId: string) => void
+  onPlaceSlot?: (slot: SlotId) => void
+  /** 键盘/无障碍备选：跳过动画，直接安装 */
+  onInstantInstall?: (slot: SlotId, partId: string) => void
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
   cpu: 'CPU', mb: '主板', mem: '内存', ssd: 'SSD', gpu: '显卡', psu: '电源', case: '机箱', cooler: '散热',
 }
 
-export function AssemblyPanel({ orderLabel, budget, slots, current, options, issues, progress, onPick, onUndo, onFinish }: AssemblyPanelProps) {
+export function AssemblyPanel({ orderLabel, budget, slots, current, options, issues, progress, onPick, onUndo, onFinish, selectedPartId, onSelectPart, onPlaceSlot, onInstantInstall }: AssemblyPanelProps) {
   return (
     <section className={styles.panel} aria-label="装机工作台">
       <header className={styles.head}>
@@ -48,24 +54,35 @@ export function AssemblyPanel({ orderLabel, budget, slots, current, options, iss
               <small>{s.part ? s.part.brand + ' ' + s.part.model : s.def.hint}</small>
             </div>
             {s.done && <button className={styles.undo} onClick={() => onUndo(s.def.id)}>撤回</button>}
+            {!s.done && s.unlocked && s.def.id === current?.id && selectedPartId && (
+              <button className={styles.placeHere} onClick={() => onPlaceSlot?.(s.def.id)}>放到这里</button>
+            )}
           </li>
         ))}
       </ol>
 
       {current && (
         <div className={styles.picker}>
-          <h3>选择{current.label.replace('安装', '').replace('入箱', '')}</h3>
+          <h3>托盘 · 选择{current.label.replace('安装', '').replace('入箱', '')}</h3>
           <ul>
             {options.map((p) => (
-              <li key={p.id}>
-                <button className={styles.option} onClick={() => onPick(current.id, p.id)}>
+              <li key={p.id} className={styles.optionRow}>
+                <button
+                  className={selectedPartId === p.id ? styles.optionSelected : styles.option}
+                  onClick={() => (onSelectPart ? onSelectPart(p.id) : onPick(current.id, p.id))}
+                  onDoubleClick={() => onPick(current.id, p.id)}
+                >
                   <span className={styles.optName}>{p.brand} {p.model}</span>
                   <span className={styles.optMeta}>{CATEGORY_LABEL[p.category]} · ¥{p.price} · {p.tdpW}W</span>
+                </button>
+                <button className={styles.instant} onClick={() => (onInstantInstall ? onInstantInstall(current.id, p.id) : onPick(current.id, p.id))}>
+                  直接安装
                 </button>
               </li>
             ))}
             {options.length === 0 && <li className={styles.empty}>库存没有可用配件</li>}
           </ul>
+          <p className={styles.pickHint}>点托盘配件选中 → 点插槽「放到这里」播放放置动画；「直接安装」为键盘/无障碍备选。</p>
         </div>
       )}
 

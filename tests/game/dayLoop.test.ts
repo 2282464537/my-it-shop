@@ -32,7 +32,7 @@ describe('随机事件表', () => {
 })
 
 describe('日循环状态机', () => {
-  it('阶段顺序固定，没有关卡字段', () => {
+  it('阶段顺序固定，不含分关字段', () => {
     expect(PHASE_ORDER).toEqual([
       'DayStart', 'RandomEvent', 'CustomerQueue', 'OrderQuote', 'Workbench',
       'Delivery', 'OrderSettlement', 'DayEndReport', 'ShopPhase', 'NextDay',

@@ -1,0 +1,54 @@
+.wrap {
+  position: fixed;
+  inset: 84px 24px auto 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 4;
+}
+.status,
+.tray {
+  pointer-events: auto;
+  width: 320px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(22, 25, 26, 0.86);
+  border: 1px solid rgba(255, 235, 205, 0.14);
+  color: var(--text);
+  backdrop-filter: blur(12px);
+}
+.status h2 { margin: 0; font-size: 16px; }
+.sub { margin: 4px 0 12px; font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+.phaseList { list-style: none; display: flex; gap: 6px; margin: 0 0 14px; padding: 0; }
+.phaseList li {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 4px; border-radius: 8px; font-size: 11px; color: var(--text-dim);
+  border: 1px solid var(--line); background: rgba(255,235,205,0.03);
+}
+.phaseList li span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,235,205,0.25); }
+.phaseOn { color: #f0d6a8 !important; border-color: rgba(231,180,106,0.55) !important; background: rgba(231,180,106,0.14) !important; }
+.phaseOn span { background: #e7b46a !important; box-shadow: 0 0 8px #e7b46a; }
+.statusRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--text-dim); }
+.ghost {
+  padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line);
+  background: rgba(255,235,205,0.04); color: var(--text); font-size: 11px; cursor: pointer;
+}
+.ghost:disabled { opacity: 0.35; cursor: not-allowed; }
+.hint { margin: 12px 0 0; font-size: 10px; line-height: 1.6; color: var(--text-dim); }
+.tray h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.1em; color: var(--text-dim); font-weight: 500; }
+.tray ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.part,
+.partDone {
+  width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line); color: var(--text); cursor: pointer;
+  display: grid; grid-template-columns: 74px 1fr; gap: 2px 8px; align-items: baseline;
+  background: rgba(255,235,205,0.03);
+}
+.part:hover { border-color: rgba(231,180,106,0.55); background: rgba(231,180,106,0.08); }
+.part:disabled { opacity: 0.4; cursor: wait; }
+.partDone { opacity: 0.65; border-color: rgba(159,211,166,0.28); background: rgba(159,211,166,0.08); cursor: pointer; }
+.slotTag { font-size: 10px; color: #e7b46a; letter-spacing: 0.06em; }
+.partName { font-size: 12px; }
+.part small,
+.partDone small { grid-column: 2; font-size: 10px; color: var(--text-dim); }

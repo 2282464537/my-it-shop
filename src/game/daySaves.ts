@@ -46,7 +46,7 @@ export async function loadDayState(): Promise<DayState | null> {
     if (!blob || typeof blob !== 'object') return null
     const b = blob as { version: number; state: DayState }
     if (b.version !== VERSION || !b.state || typeof b.state.day !== 'number') return null
-    return b.state
+    return { ...b.state, flops: Array.isArray(b.state.flops) ? b.state.flops : [] }
   }
   try {
     const db = await openDb()
@@ -77,7 +77,7 @@ export function deserializeDayState(text: string): DayState | null {
   try {
     const blob = JSON.parse(text) as { version: number; state: DayState }
     if (blob.version !== VERSION || !blob.state || typeof blob.state.day !== 'number') return null
-    return blob.state
+    return { ...blob.state, flops: Array.isArray(blob.state.flops) ? blob.state.flops : [] }
   } catch {
     return null
   }

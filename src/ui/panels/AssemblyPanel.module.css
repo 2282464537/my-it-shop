@@ -23,8 +23,14 @@
 .undo { font-size: 10px; background: none; border: 1px solid var(--line); color: var(--text-dim); border-radius: 6px; padding: 2px 6px; cursor: pointer; }
 .picker h3 { margin: 4px 0 8px; font-size: 11px; letter-spacing: 0.12em; color: var(--text-dim); font-weight: 500; }
 .picker ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.option { width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.03); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.optionRow { display: flex; gap: 6px; align-items: stretch; }
+.option, .optionSelected { flex: 1; min-width: 0; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.03); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
 .option:hover { border-color: rgba(177, 143, 99, 0.5); }
+.optionSelected { border-color: rgba(231, 180, 106, 0.75); background: rgba(231, 180, 106, 0.14); box-shadow: 0 0 0 1px rgba(231, 180, 106, 0.3) inset; }
+.instant { flex: none; width: 62px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.04); color: var(--text-dim); font-size: 10px; cursor: pointer; }
+.instant:hover { color: var(--text); border-color: rgba(159, 211, 166, 0.4); }
+.placeHere { font-size: 10px; background: rgba(231, 180, 106, 0.18); border: 1px solid rgba(231, 180, 106, 0.5); color: #f0d6a8; border-radius: 6px; padding: 3px 7px; cursor: pointer; }
+.pickHint { margin: 8px 0 0; font-size: 9px; line-height: 1.5; color: var(--text-dim); }
 .optName { font-size: 12px; }
 .optMeta { font-size: 10px; color: var(--text-dim); }
 .empty { font-size: 11px; color: var(--text-dim); }

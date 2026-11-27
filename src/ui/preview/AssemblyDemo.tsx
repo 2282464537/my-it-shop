@@ -5,6 +5,7 @@ import { SLOTS, canInstallStep, currentSlot, stepScore, type AssemblyIssue, type
 import { checkCpuMb, checkGpuClearance, checkPciePower, checkPsuWatts } from '../../sim/compatibility'
 import { checkCoolerTdp, checkM2, checkMemory } from '../../sim/rules'
 import { AssemblyPanel, type AssemblySlotView } from '../panels/AssemblyPanel'
+import { playPlacement, removePlacement } from '../../three/assembly/placementBus'
 
 const CASE: CasePart = ALL_PARTS.find((p) => p.id === 'case-mid-330') as CasePart
 
@@ -16,6 +17,7 @@ export function AssemblyDemo() {
   const [installed, setInstalled] = useState<Partial<Record<SlotId, string>>>({})
   const [issues, setIssues] = useState<AssemblyIssue[]>([])
   const [order, setOrder] = useState<SlotId[]>([])
+  const [selectedPartId, setSelectedPartId] = useState<string | null>(null)
 
   const partsById = useMemo(() => new Map<string, Part>(ALL_PARTS.map((p) => [p.id, p])), [])
   const byId = (id?: string): Part | undefined => (id ? partsById.get(id) : undefined)
@@ -41,7 +43,14 @@ export function AssemblyDemo() {
     return []
   }
 
-  const pick = (slot: SlotId, partId: string) => {
+  const commit = (slot: SlotId, part: Part) => {
+    setInstalled((s) => ({ ...s, [slot]: part.id }))
+    setOrder((o) => [...o, slot])
+    setSelectedPartId(null)
+    if (slot === 'post') setIssues([{ code: 'DONE', severity: 'warn', message: '自检完成：装机顺序得分 ' + stepScore([...order, slot]) + ' 分。', hint: '接入点亮动画与验收结算是下一段。' }])
+  }
+
+  const install = (slot: SlotId, partId: string, animated: boolean) => {
     if (!canInstallStep(slot, installed)) {
       setIssues([{ code: 'STEP_ORDER', severity: 'block', message: '先完成前面的步骤。', hint: '装机按顺序来，别跳步。' }])
       return
@@ -51,13 +60,27 @@ export function AssemblyDemo() {
     const found = validate(slot, part)
     setIssues(found)
     if (found.some((i) => i.severity === 'block')) return
-    setInstalled((s) => ({ ...s, [slot]: partId }))
-    setOrder((o) => [...o, slot])
-    if (slot === 'post') setIssues([{ code: 'DONE', severity: 'warn', message: '自检完成：装机顺序得分 ' + stepScore([...order, slot]) + ' 分。', hint: '接入点亮动画与验收结算是下一段。' }])
+    if (!animated) {
+      commit(slot, part)
+      return
+    }
+    const slow = typeof window === 'undefined' ? 0 : Number(new URLSearchParams(window.location.search).get('slow') ?? 0)
+    playPlacement({
+      partId: part.id,
+      slotId: slot,
+      label: part.brand + ' ' + part.model,
+      timing: slow > 0 ? { flyMs: 620 * slow, snapMs: 160 * slow, screwMs: 220 * slow, screwTurns: 2.5 } : undefined,
+      onDone: () => commit(slot, part),
+    })
   }
+
+  const pick = (slot: SlotId, partId: string) => install(slot, partId, true)
+  const instant = (slot: SlotId, partId: string) => install(slot, partId, false)
+  const placeSelected = (slot: SlotId) => { if (selectedPartId) install(slot, selectedPartId, true) }
 
   const undo = (slot: SlotId) => {
     setInstalled((s) => { const next = { ...s }; delete next[slot]; return next })
+    removePlacement(slot)
     setIssues([])
   }
 
@@ -81,6 +104,10 @@ export function AssemblyDemo() {
       progress={progress}
       onPick={pick}
       onUndo={undo}
+      selectedPartId={selectedPartId}
+      onSelectPart={setSelectedPartId}
+      onPlaceSlot={placeSelected}
+      onInstantInstall={instant}
       onFinish={() => setIssues([{ code: 'DONE', severity: 'warn', message: '装机完成，等待自检。', hint: '下一段接入点亮动画与验收结算。' }])}
     />
   )
