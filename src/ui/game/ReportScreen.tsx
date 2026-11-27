@@ -21,7 +21,7 @@ export interface ReportScreenProps {
   recentOrders: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
   nextPreview: string
   /** 固定成本明细（房租/水电/折旧/库存/欠款） */
-  costs?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
+  costs?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll?: number; total: number; arrears: number; note: string }
   /** 昨日欠款提示 */
   arrears?: number
   /** 教学日标注（第 1 天房租减半） */
@@ -76,6 +76,7 @@ export function ReportScreen(p: ReportScreenProps) {
             <li><b>房租</b><span>¥{p.costs.rent}</span><em>水电 ¥{p.costs.utilities}</em></li>
             <li><b>工具折旧</b><span>¥{p.costs.depreciation}</span><em>等级越高越贵</em></li>
             <li><b>库存占用</b><span>¥{p.costs.inventory}</span><em>压货会吃现金</em></li>
+            {(p.costs.payroll ?? 0) > 0 && <li><b>员工工资</b><span>¥{p.costs.payroll}</span><em>雇了人每天都要发</em></li>}
             {p.costs.arrears > 0 && <li><b>昨日欠款</b><span>¥{p.costs.arrears}</span><em>现金不足欠了一天</em></li>}
             <li><b>合计</b><span>¥{p.costs.total}</span><em>{p.costs.note}</em></li>
           </ul>

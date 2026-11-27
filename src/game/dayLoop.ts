@@ -4,6 +4,7 @@ import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
 import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
 import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
+import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -69,13 +70,15 @@ export interface DayState {
   /** 连续低于 40 的口碑天数 */
   lowRepStreak: number
   /** 今日固定成本明细（日报展示） */
-  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
+  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll: number; total: number; arrears: number; note: string }
   /** 库存件数（买的配件压现金；开局自带件不计占用，采购才计） */
   stockUnits: number
   /** SKU 级库存：skuId → 件数（开局自带一批常用件） */
   inventory: StockMap
   /** 在途补货：到 arriveDay 自动入库 */
   inbound: InboundShipment[]
+  /** 已雇员工（工资每天打烊结算） */
+  staff: Staff[]
   stats: DayStats
 }
 
@@ -89,6 +92,8 @@ export type DayAction =
   | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number; buildSkus?: string[] }
   | { type: 'BUY_STOCK'; units: number; unitCost: number }
   | { type: 'BUY_SKU'; skuId: string; units: number; expedite?: boolean }
+  | { type: 'HIRE'; candidateId: string }
+  | { type: 'FIRE'; staffId: string }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'START_SHOPPING' }
@@ -103,7 +108,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [],
+    inventory: createStartingStock(), inbound: [], staff: [],
     stats: { ...emptyStats },
   }
 }
@@ -134,7 +139,8 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
 export function settleFixedCosts(state: DayState): DayState {
   const costs = fixedCostsFor(state.day, state.level)
   const inv = inventoryCost(state.stockUnits ?? 0)
-  const due = costs.total + inv + (state.arrears ?? 0)
+  const payroll = dailyPayroll(state.staff ?? [])
+  const due = costs.total + inv + payroll + (state.arrears ?? 0)
   const result = payFixedCosts(state.cash, due)
   const reputation = Math.max(0, Math.min(100, state.reputation + result.reputationDelta))
   const lowRepStreak = reputation < 40 ? (state.lowRepStreak ?? 0) + 1 : 0
@@ -149,6 +155,7 @@ export function settleFixedCosts(state: DayState): DayState {
       utilities: costs.utilities,
       depreciation: costs.depreciation,
       inventory: inv,
+      payroll,
       total: due,
       arrears: state.arrears ?? 0,
       note: result.note,
@@ -187,7 +194,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const order: Order = { ...(state.current.order as Order), quotedPrice: action.quote }
       if (order.repair && action.grade) order.repair = { ...order.repair, grade: action.grade }
       // 手机换屏是半小时活，整机装配一小时：让两类单的单位时间收益接近
-      const minutes = order.kind === 'repair' ? 30 : 60
+      const minutes = order.kind === 'repair' ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
       const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
       return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { ...state.current, order }, phase: 'Workbench' }
     }
@@ -244,7 +251,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const queue = state.queue.filter((c) => c.id !== served)
       const queueOrders = (state.queueOrders ?? []).filter((o) => o.customer.id !== served)
       const next = queue.length > 0 && state.clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
-      const minutes = wasRepair ? 30 : 60
+      const minutes = wasRepair ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
       const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
       return { ...state, queue, queueOrders, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), clock, phase: next }
     }
@@ -272,12 +279,33 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         stockUnits: (state.stockUnits ?? 0) + action.units,
       }
     }
-    case 'CLOSE_SHOP':
-      return settleFixedCosts({ ...state, phase: 'DayEndReport' })
+    case 'CLOSE_SHOP': {
+      // 前台在没翻车的日子多留一份好口碑（有翻车就不加，逼玩家守住质量）
+      const hasFrontdesk = (state.staff ?? []).some((m) => m.role === 'frontdesk')
+      const reputation = hasFrontdesk && state.stats.failed === 0
+        ? Math.min(100, state.reputation + FRONTDESK_CLEAN_DAY_REP)
+        : state.reputation
+      return settleFixedCosts({ ...state, phase: 'DayEndReport', reputation })
+    }
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
     case 'END_SHOPPING':
       return { ...state, phase: 'NextDay' }
+    case 'HIRE': {
+      const candidate = candidateById(action.candidateId)
+      if (!candidate) return state
+      if ((state.staff ?? []).some((m) => m.id === candidate.id)) return state
+      const fee = signingFeeFor(candidate)
+      if (state.cash < fee) return state
+      return { ...state, cash: state.cash - fee, staff: hireStaff(state.staff ?? [], candidate.id, state.day) }
+    }
+    case 'FIRE': {
+      const member = (state.staff ?? []).find((m) => m.id === action.staffId)
+      if (!member) return state
+      const fee = severanceFor(member)
+      if (state.cash < fee) return state
+      return { ...state, cash: state.cash - fee, staff: fireStaff(state.staff ?? [], member.id) }
+    }
     case 'NEXT_DAY': {
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
       return {

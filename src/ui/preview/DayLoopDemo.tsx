@@ -15,6 +15,7 @@ import { SettlementOverlay } from '../panels/SettlementOverlay'
 import { ReportScreen } from '../game/ReportScreen'
 import { ShopScreen } from '../game/ShopScreen'
 import { InventoryPanel } from '../game/InventoryPanel'
+import { StaffPanel } from '../game/StaffPanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
@@ -101,7 +102,7 @@ export function DayLoopDemo() {
         stats,
         reputation: 53,
         totalProfit: 940,
-        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
+        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, payroll: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
         arrears: 0,
         events: rollEvents({ day: 1, reputation: 50, level: 1, cash: 12000 }, 1 * 977 + 13),
         history: [
@@ -122,7 +123,7 @@ export function DayLoopDemo() {
         reputation: 61,
         totalProfit: 9800,
         lowRepStreak: 0,
-        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, total: 1650, arrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
+        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, payroll: 0, total: 1650, arrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
         arrears: 320,
         events: rollEvents({ day: 7, reputation: 61, level: 1, cash: 9000 }, 7 * 977 + 13),
         history: [
@@ -551,7 +552,7 @@ export function DayLoopDemo() {
         )
       case 'ShopPhase':
         return (
-          <>
+          <div className={styles.shopStack}>
           <ShopScreen
             cash={state.cash}
             items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
@@ -571,7 +572,13 @@ export function DayLoopDemo() {
             day={state.day}
             onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
           />
-          </>
+          <StaffPanel
+            cash={state.cash}
+            staff={state.staff}
+            onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
+            onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
+          />
+          </div>
         )
       default:
         return null
