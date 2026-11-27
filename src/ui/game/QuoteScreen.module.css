@@ -3,3 +3,9 @@
 .customer h2 { margin: 0 0 6px; font-size: 17px; }
 .meta { margin: 0; font-size: 11px; color: var(--text-dim); line-height: 1.6; }
 .warn { margin: 8px 0 0; font-size: 11px; color: #e7b46a; }
+.negotiation { margin-top: 10px; padding: 10px; border-radius: 9px; border: 1px solid rgba(231, 180, 106, 0.35); background: rgba(231, 180, 106, 0.08); }
+.negotiation p { margin: 0 0 8px; font-size: 12px; color: #e7b46a; }
+.row { display: flex; gap: 8px; }
+.ok, .no { flex: 1; padding: 7px 10px; border-radius: 7px; font-size: 11px; cursor: pointer; }
+.ok { background: rgba(159, 211, 166, 0.16); color: #d9f0dc; border: 1px solid rgba(159, 211, 166, 0.32); }
+.no { background: transparent; color: var(--text-dim); border: 1px solid var(--line); }
