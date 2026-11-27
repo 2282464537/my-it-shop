@@ -1,5 +1,6 @@
 import type { AssemblyIssue, SlotDef, SlotId } from '../../game/assembly'
 import type { Part } from '../../data/types'
+import { cardByCode } from '../../game/knowledge'
 import styles from './AssemblyPanel.module.css'
 
 export interface AssemblySlotView {
@@ -93,6 +94,10 @@ export function AssemblyPanel({ orderLabel, budget, slots, current, options, iss
               <b>{i.severity === 'block' ? '装不上' : '注意'}</b>
               <span>{i.message}</span>
               {i.hint && <small>{i.hint}</small>}
+              {(() => {
+                const card = cardByCode((i as { code?: string }).code ?? '')
+                return card ? <small>知识卡 · {card.title}：{card.headline}</small> : null
+              })()}
             </li>
           ))}
         </ul>
