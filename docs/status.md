@@ -2,10 +2,38 @@
 
 更新时间：2026-11-28 01:55
 
-## 当前状态
-- **测试：167 例全绿**（27 个测试文件；上一批 156 → 167）
-- **构建：通过**（`tsc --noEmit` + `vite build`；JS 1.29 MB / gzip 371 KB，CSS 42.5 KB / gzip 8.1 KB）
-- 难度曲线改为**20 种子聚合**检验；方案选择改为**统一期望净利润**约束；新增**教学日**
+## 当前状态（2026-11-28 02:55 夜间批次）
+- **测试：180 例全绿**（28 个测试文件；167 → 180）
+- **类型：**`tsc --noEmit` 通过；**构建：**本轮沙箱禁止 node 派生 esbuild，`vite build` 无法在本机执行（见下方 Known issues），产物大小沿用上一批
+- **本轮新增：SKU 级库存 / 交期 / 缺货替代**（phase 3 第 1 项）
+
+## Done（phase 3 · 夜间批次 1：SKU 级库存）
+
+### 规则（`src/game/inventory.ts`，纯函数）
+- **34 个 SKU 单独计数**，不再用"备件库存 N 件"笼统计数；开局自带 9 件入门机常用件（约 ¥5.4k 货值），中高端件空仓。
+- **品类交期**：显卡 3 天；CPU / 主板 / 电源 / 机箱 2 天；内存 / 硬盘 / 散热 1 天。**加急 -1 天，加价 12%**。
+- **在途单**：`{ skuId, units, arriveDay }`，到货日（含）才并入库存；同 SKU 同到货日自动合并。
+- **替代件**：同品类 + 有现货 + 过 `sim/compatibility` 兼容检查（接口 / DDR 代数 / 限高 / 限长 / 电源瓦数与 12VHPWR）+ 价格不超过原型号 135%，按评分接近度再按价格差排序。
+- **接单前三档判定**：`ready`（齐件或能顺手换替代）/ `delayed`（等得起交期）/ `blocked`（缺货且交期赶不上，禁接单）。
+
+### 接进日循环
+- `DayState` 新增 `inventory: StockMap` / `inbound: InboundShipment[]`；新动作 `BUY_SKU { skuId, units, expedite }`（扣现金、进在途、算货架占用）。
+- `NEXT_DAY` / `START_DAY` 自动收货；`DELIVER` 带 `buildSkus` 时扣 8 件并把**已付采购款从本次现金成本里冲掉**（配件不重复计钱）。
+- **开局库存不计每日占用**（`stockUnits` 仍只统计采购量），所以既有难度曲线 / 固定成本模型完全不变；`sim10` 与 `threeDays` 数值未受影响。
+
+### UI
+- 新增 `InventoryPanel`（采购页）：按品类折叠，显示库存 / 在途（第 N 天到）/ 交期 / 现价 / 加急价，一键进 1 件。
+- 选方案卡片新增「备件 齐 / 等 N 天 / 缺货」；缺货赶不上交期时接单按钮禁用并列出可换型号。
+- 结构稿：`docs/shots/sku-inventory.svg`（沙箱无法起浏览器，本轮用 SVG 结构稿代替实机截图）。
+
+### 测试
+- `tests/game/inventory.test.ts` 13 例：开局库存、缺件判定、替代兼容性、交期与加急、在途入库、三种判定、交付扣件、日循环四件套。
+
+## Known issues（本轮环境）
+- 本机沙箱禁止 node 派生任何子进程（`spawn EPERM`），`vitest`（esbuild 服务）与 `vite build` 都无法运行。
+- 绕行方案：`.night-verify/`（已 gitignore）用 `tsc` 把 `tests/`+`src/` 编成 CommonJS，再用 25 行 vitest 兼容 shim 跑；断言 API 覆盖 `toBe/toEqual/toHaveLength/比较/not`。**这只能替代单测，不能验证打包**——`vite build` 需要早班在有权限的环境重跑。
+
+## Previous（phase 2 修正批次）
 
 ## Done（phase 2 修正批次）
 

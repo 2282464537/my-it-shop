@@ -47,3 +47,18 @@
 
 **需要重启 DSH 一次才生效**；重启前新会话仍用 qoder/dfmodel、子 agent 只有 qoder。
 重启方式：退出托盘图标 → 重新打开 DeepSeek Agent。重启后新建对话即自动使用 codearts/max 与 41 条子 agent 路由。
+
+## 02:30–02:55 · 夜间批次 1（分支 night/2026-11-28）
+
+**环境发现**：本机沙箱禁止 node 派生进程（`spawn EPERM`），`pnpm test`（vitest→esbuild）与 `vite build` 均无法运行。
+绕行：`it-shop/.night-verify/`（gitignore）用 `tsc` 编 CJS + 自制 vitest shim，能跑全部单测；**打包验证只能等早班**。
+基线复核：绕行跑出 **167/167**，与上一任记录一致 → 基线可信，才开始改代码。
+
+**做了**：SKU 级库存 / 交期 / 缺货替代（提交 `7c6f6f2`）
+- `src/game/inventory.ts`：34 SKU 计数、品类交期（GPU 3 天…内存 1 天）、加急 -1 天 +12%、在途合并、替代件（兼容性 + 价格上限 135% + 接近度排序）、接单三档判定。
+- `dayLoop`：BUY_SKU / 到货入库 / 交付扣件并冲抵已付采购款；开局库存不计占用 → 难度模型不动。
+- UI：`InventoryPanel`（采购页）+ 方案卡「备件 齐 / 等 N 天 / 缺货」+ 缺货禁接单。
+- 测试 **167 → 180**（新增 `tests/game/inventory.test.ts` 13 例），`tsc --noEmit` 通过。
+- 图：`docs/shots/sku-inventory.svg`（结构稿，沙箱起不了浏览器）。
+
+**下一步**：员工系统 + 工资固定成本（Next 第 2 项）。
