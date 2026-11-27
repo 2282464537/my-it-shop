@@ -20,3 +20,12 @@ describe('营业时间线', () => {
     expect(dayReducer(s, { type: 'RESOLVE_EVENT', choiceId: 'slow' }).clock).toBe(11 * 60)
   })
 })
+describe('商店现金守卫', () => {
+  it('现金不足不能购买；成功购买扣现金并记录', () => {
+    const poor: DayState = { ...createDayState(1), cash: 500 }
+    expect(dayReducer(poor, { type: 'BUY', id: 'bench', cost: 800 }).cash).toBe(500)
+    const ok = dayReducer(poor, { type: 'BUY', id: 'stock', cost: 300 })
+    expect(ok.cash).toBe(200)
+    expect(ok.purchases).toContain('stock')
+  })
+})
