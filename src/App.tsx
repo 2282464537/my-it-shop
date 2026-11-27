@@ -106,7 +106,7 @@ export default function App() {
         </EffectComposer>
       </Canvas>
       {assembly && <AssemblyDemo />}
-      {settlement && <SettlementDemo variant={new URLSearchParams(window.location.search).get('fail') === '1' ? 'fail' : 'success'} />}
+      {settlement && <SettlementDemo />}
       {hud && <Hud />}
       <FpsBadge showStats={debug} />
     </div>
