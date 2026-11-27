@@ -6,6 +6,7 @@ import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
 import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
 import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
 import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, refurbCost, refurbish, resalePrice, type RecycledUnit } from './recycle'
+import { milestoneForDay, milestoneProgress, rewardFor } from './story'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -82,6 +83,10 @@ export interface DayState {
   staff: Staff[]
   /** 二手回收货架（每天贬值） */
   recycleStock: RecycledUnit[]
+  /** 已经领过的主线节点奖励（避免重复发） */
+  milestoneClaims: string[]
+  /** 今天打烊时达成的节点（日报展示） */
+  milestoneHit?: { id: string; title: string; cash: number; reputation: number }
   stats: DayStats
 }
 
@@ -114,7 +119,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [],
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
     stats: { ...emptyStats },
   }
 }
@@ -291,7 +296,19 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const reputation = hasFrontdesk && state.stats.failed === 0
         ? Math.min(100, state.reputation + FRONTDESK_CLEAN_DAY_REP)
         : state.reputation
-      return settleFixedCosts({ ...state, phase: 'DayEndReport', reputation })
+      const settled = settleFixedCosts({ ...state, phase: 'DayEndReport', reputation })
+      // 主线节点：达标才发奖，错过不惩罚、不重复发
+      const milestone = milestoneForDay(settled.day)
+      if (!milestone || (settled.milestoneClaims ?? []).includes(milestone.id)) return settled
+      if (!milestoneProgress(milestone, settled).done) return settled
+      const reward = rewardFor(milestone)
+      return {
+        ...settled,
+        cash: settled.cash + reward.cash,
+        reputation: Math.min(100, settled.reputation + reward.reputation),
+        milestoneClaims: [...(settled.milestoneClaims ?? []), milestone.id],
+        milestoneHit: { id: milestone.id, title: milestone.title, cash: reward.cash, reputation: reward.reputation },
+      }
     }
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
@@ -363,6 +380,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         tipBonus: 0,
         stats: { ...emptyStats },
         recycleStock: decayValue(state.recycleStock ?? [], 1),
+        milestoneHit: undefined,
         lastCosts: undefined,
       }
     }

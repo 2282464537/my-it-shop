@@ -1,3 +1,5 @@
+import { NEGATIVE_EVENTS } from './story'
+
 export interface EventEffects {
   stock?: number
   cash?: number
@@ -31,8 +33,8 @@ export interface ShopEvent {
   choices: EventChoice[]
 }
 
-/** 22 个随机事件（每天抽 1–2 个；玩家选择影响当天经营，每个事件都有取舍） */
-export const SHOP_EVENTS: ShopEvent[] = [
+/** 24 个随机事件（22 个基础 + 2 个主线负面事件；每天抽 1–2 个，每个都有取舍） */
+const CORE_EVENTS: ShopEvent[] = [
   {
     id: 'rush-hour', title: '早高峰', description: '开门前就有人在门口等，今天上午客流明显更旺。',
     weight: 14,
@@ -220,6 +222,9 @@ export const SHOP_EVENTS: ShopEvent[] = [
   },
 ]
 
+
+/** 事件池 = 基础事件 + 负面事件（数据在 data/story.ts） */
+export const SHOP_EVENTS: ShopEvent[] = [...CORE_EVENTS, ...NEGATIVE_EVENTS]
 
 /** 线性同余，保证同一 seed 抽到相同事件（可测） */
 function rng(seed: number) {

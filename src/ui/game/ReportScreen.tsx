@@ -26,6 +26,8 @@ export interface ReportScreenProps {
   arrears?: number
   /** 教学日标注（第 1 天房租减半） */
   teachingDay?: boolean
+  /** 今天达成的主线节点（有才显示） */
+  milestone?: { title: string; cash: number; reputation: number }
   onShop: () => void
 }
 
@@ -33,6 +35,9 @@ export function ReportScreen(p: ReportScreenProps) {
   const delta = p.reputationAfter - p.reputationBefore
   return (
     <section className={styles.panel} aria-label="打烊日报" data-tutorial="DayEndReport">
+      {p.milestone && (
+        <p className={styles.sub}>主线达成：{p.milestone.title} · 奖励 ¥{p.milestone.cash} + 口碑 {p.milestone.reputation}</p>
+      )}
       <header className={styles.head}>
         <div>
           <h2>第 {p.day} 天 · 打烊日报{p.teachingDay ? '（教学日）' : ''}</h2>

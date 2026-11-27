@@ -6,6 +6,7 @@ import { generateOrders, type Order } from '../../game/orders'
 import { describeBuild, planOptions, type PcOption } from '../../game/pcOrder'
 import { fulfillPcOption } from '../../game/fulfill'
 import { buildSkuIds, ratePlanAgainstStock } from '../../game/inventory'
+import { isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure } from '../../game/story'
 import { fixedCostsFor, isTeachingDay } from '../../game/fixedCosts'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
@@ -259,6 +260,10 @@ export function DayLoopDemo() {
   const optionStock = (option: PcOption) =>
     ratePlanAgainstStock({ build: option.build, stock: state.inventory, day: state.day, deadlineDays: currentOrder?.deadlineDays ?? 1 })
   const selectedStock = selectedOption ? optionStock(selectedOption) : null
+  const storyDay = state.phase === 'NextDay' ? state.day + 1 : state.day
+  const storyMilestone = milestoneForDay(storyDay)
+  const storyProgress = storyMilestone ? milestoneProgress(storyMilestone, state) : null
+  const rival = rivalPressure(storyDay)
 
   const deliverPc = (hardFail: boolean) => {
     if (!selectedOption) return
@@ -301,6 +306,12 @@ export function DayLoopDemo() {
             {isTeachingDay(state.phase === 'NextDay' ? state.day + 1 : state.day) && (
               <p className={styles.okLineP}>教学日：房租减半，订单已按“能赚钱”生成，放心练手。</p>
             )}
+            {storyMilestone && (
+              <p className={styles.hintLine}>
+                主线 · {storyMilestone.title}：{storyMilestone.brief}（当前 {storyProgress?.label}）
+              </p>
+            )}
+            {storyDay >= 6 && <p className={styles.hintLine}>对手：{rival.note}</p>}
             <p className={styles.hintLine}>库存 {state.stockUnits ?? 0} 件 · 累计利润 ¥{Math.round(state.totalProfit ?? 0)}</p>
             <button className={styles.primary} onClick={state.phase === 'NextDay' ? nextDay : openShop}>开门营业</button>
           </div>
@@ -548,6 +559,7 @@ export function DayLoopDemo() {
             costs={state.lastCosts}
             arrears={state.arrears}
             teachingDay={isTeachingDay(state.day)}
+            milestone={state.milestoneHit}
             onShop={() => dispatch({ type: 'START_SHOPPING' })}
           />
         )
