@@ -7,6 +7,7 @@ import { describeBuild, planOptions, type PcOption } from '../../game/pcOrder'
 import { fulfillPcOption } from '../../game/fulfill'
 import { buildSkuIds, ratePlanAgainstStock } from '../../game/inventory'
 import { isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure, stageReviewFor } from '../../game/story'
+import { dailyCard } from '../../game/knowledge'
 import { fixedCostsFor, isTeachingDay } from '../../game/fixedCosts'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
@@ -313,6 +314,9 @@ export function DayLoopDemo() {
               </p>
             )}
             {storyDay >= 6 && <p className={styles.hintLine}>对手：{rival.note}</p>}
+            <p className={styles.hintLine}>
+              今日小知识 · {dailyCard(storyDay).title}：{dailyCard(storyDay).headline}
+            </p>
             {stageReview && (
               <p className={styles.hintLine}>
                 {stageReview.title}：{stageReview.brief}
