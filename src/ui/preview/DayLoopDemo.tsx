@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { rollEvents } from '../../data/events'
 import { createDayState, dayReducer, CLOSE_HOUR, OPEN_HOUR, type DayState } from '../../game/dayLoop'
 import { generateOrders } from '../../game/orders'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
+import { loadDayState, saveDayState } from '../../game/daySaves'
 import { SettlementOverlay } from '../panels/SettlementOverlay'
 import { ReportScreen } from '../game/ReportScreen'
 import { ShopScreen } from '../game/ShopScreen'
@@ -45,12 +46,23 @@ export function DayLoopDemo() {
     if (step === 'settle') {
       return { ...base, phase: 'OrderSettlement', stats: { income: 7920, cost: 7386, tips: 120, profit: 654, served: 1, failed: 0 }, reputation: 54 }
     }
+    if (step === 'shop') {
+      return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
+    }
     if (step === 'report') {
       return { ...base, phase: 'DayEndReport', hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
     }
     return base
   })
   const dispatch = (action: Parameters<typeof dayReducer>[1]) => setState((s) => dayReducer(s, action))
+
+  useEffect(() => {
+    void loadDayState().then((saved) => { if (saved) setState(saved) })
+  }, [])
+  useEffect(() => {
+    const t = setTimeout(() => { void saveDayState(state) }, 600)
+    return () => clearTimeout(t)
+  }, [state])
 
   const customers = useMemo(() => {
     const orders = generateOrders({ day: state.day, reputation: state.reputation })
