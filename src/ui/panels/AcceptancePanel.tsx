@@ -22,7 +22,7 @@ export function AcceptancePanel({ title = '交付验收', items, payout, onDeliv
       <header className={styles.head}>
         <h2>{title}</h2>
         <span className={allPassed ? styles.ok : styles.fail}>
-          {passedCount}/{items.length} 项通过
+          {passedCount}/{items.length} 项达标
         </span>
       </header>
       <ul className={styles.list}>

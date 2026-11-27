@@ -1,0 +1,170 @@
+import type { Customer, Order } from '../game/orders'
+import type { EventEffects, ShopEvent } from '../data/events'
+
+/** 日循环阶段（老爹汉堡店式连续经营，不是关卡） */
+export type DayPhase =
+  | 'DayStart'
+  | 'RandomEvent'
+  | 'CustomerQueue'
+  | 'OrderQuote'
+  | 'Workbench'
+  | 'Delivery'
+  | 'OrderSettlement'
+  | 'DayEndReport'
+  | 'ShopPhase'
+  | 'NextDay'
+
+export const PHASE_ORDER: DayPhase[] = [
+  'DayStart', 'RandomEvent', 'CustomerQueue', 'OrderQuote', 'Workbench',
+  'Delivery', 'OrderSettlement', 'DayEndReport', 'ShopPhase', 'NextDay',
+]
+
+export const OPEN_HOUR = 9
+export const CLOSE_HOUR = 21
+
+export interface DayStats {
+  income: number
+  cost: number
+  tips: number
+  profit: number
+  served: number
+  failed: number
+}
+
+export interface DayState {
+  day: number
+  phase: DayPhase
+  hour: number
+  cash: number
+  reputation: number
+  level: number
+  queue: Customer[]
+  current?: { customer: Customer; order: Order }
+  events: ShopEvent[]
+  resolvedEvents: string[]
+  priceModifier: number
+  tipBonus: number
+  stats: DayStats
+}
+
+export type DayAction =
+  | { type: 'START_DAY'; day?: number }
+  | { type: 'RESOLVE_EVENT'; choiceId: string }
+  | { type: 'PICK_CUSTOMER'; customerId: string }
+  | { type: 'ACCEPT_ORDER'; quote: number }
+  | { type: 'REJECT_ORDER' }
+  | { type: 'FINISH_BUILD' }
+  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number }
+  | { type: 'SETTLE_DONE' }
+  | { type: 'CLOSE_SHOP' }
+  | { type: 'END_SHOPPING' }
+  | { type: 'NEXT_DAY' }
+
+const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0, failed: 0 }
+
+export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
+  return {
+    day, phase: 'DayStart', hour: OPEN_HOUR, cash, reputation, level,
+    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0,
+    stats: { ...emptyStats },
+  }
+}
+
+/** 阶段之间是否可以直接切换（用于守卫与测试） */
+export function nextPhase(phase: DayPhase): DayPhase {
+  const i = PHASE_ORDER.indexOf(phase)
+  return PHASE_ORDER[Math.min(i + 1, PHASE_ORDER.length - 1)]
+}
+
+function applyEffects(s: DayState, effects: EventEffects): DayState {
+  return {
+    ...s,
+    cash: s.cash + (effects.cash ?? 0),
+    reputation: Math.max(0, Math.min(100, s.reputation + (effects.reputation ?? 0))),
+    priceModifier: s.priceModifier + (effects.priceModifier ?? 0),
+    tipBonus: s.tipBonus + (effects.tipBonus ?? 0),
+    hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
+  }
+}
+
+/**
+ * 日循环 reducer：纯函数，不读写 DOM/存储。
+ * 队列为空（或到打烊时间）时从 CustomerQueue 进入 DayEndReport。
+ */
+export function dayReducer(state: DayState, action: DayAction): DayState {
+  switch (action.type) {
+    case 'START_DAY': {
+      const day = action.day ?? state.day
+      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+    }
+    case 'RESOLVE_EVENT': {
+      const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
+      const choice = event?.choices.find((c) => c.id === action.choiceId)
+      if (!event || !choice) return state
+      const next = applyEffects(state, choice.effects)
+      const resolved = [...state.resolvedEvents, event.id]
+      const done = next.events.every((e) => resolved.includes(e.id))
+      return { ...next, resolvedEvents: resolved, phase: done ? 'CustomerQueue' : 'RandomEvent', hour: next.hour + 1 }
+    }
+    case 'PICK_CUSTOMER': {
+      const customer = state.queue.find((c) => c.id === action.customerId)
+      if (!customer) return state
+      return { ...state, current: { customer, order: undefined as unknown as Order }, phase: 'OrderQuote' }
+    }
+    case 'ACCEPT_ORDER': {
+      if (!state.current) return state
+      return { ...state, current: { ...state.current, order: { ...(state.current.order as Order), quotedPrice: action.quote } as Order }, phase: 'Workbench' }
+    }
+    case 'REJECT_ORDER': {
+      return { ...state, current: undefined, phase: 'CustomerQueue' }
+    }
+    case 'FINISH_BUILD':
+      return state.phase === 'Workbench' ? { ...state, phase: 'Delivery' } : state
+    case 'DELIVER': {
+      const stats: DayStats = {
+        income: state.stats.income + action.income,
+        cost: state.stats.cost + action.cost,
+        tips: state.stats.tips + action.tip,
+        profit: state.stats.profit + (action.income + action.tip - action.cost),
+        served: state.stats.served + (action.success ? 1 : 0),
+        failed: state.stats.failed + (action.success ? 0 : 1),
+      }
+      const reputation = Math.max(0, Math.min(100, state.reputation + (action.success ? 2 : -4)))
+      return {
+        ...state, stats, reputation,
+        cash: state.cash + action.income + action.tip - action.cost,
+        phase: 'OrderSettlement',
+      }
+    }
+    case 'SETTLE_DONE': {
+      if (state.phase !== 'OrderSettlement') return state
+      const served = state.current?.customer.id
+      const queue = state.queue.filter((c) => c.id !== served)
+      const next = queue.length > 0 && state.hour < CLOSE_HOUR ? 'CustomerQueue' : 'DayEndReport'
+      return { ...state, queue, current: undefined, hour: state.hour + 1, phase: next }
+    }
+    case 'CLOSE_SHOP':
+      return { ...state, phase: 'DayEndReport' }
+    case 'END_SHOPPING':
+      return { ...state, phase: 'NextDay' }
+    case 'NEXT_DAY': {
+      const nextQueueEmpty = state.queue.length === 0
+      return {
+        ...state,
+        day: state.day + 1,
+        phase: 'DayStart',
+        hour: OPEN_HOUR,
+        queue: [],
+        current: undefined,
+        events: [],
+        resolvedEvents: [],
+        priceModifier: 0,
+        tipBonus: 0,
+        stats: { ...emptyStats },
+        ...(nextQueueEmpty ? {} : {}),
+      }
+    }
+    default:
+      return state
+  }
+}

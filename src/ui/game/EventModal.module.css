@@ -1,0 +1,11 @@
+.card {
+  width: 520px; padding: 18px; border-radius: 14px;
+  background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(231, 180, 106, 0.35);
+  color: var(--text); display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(12px);
+}
+.tag { align-self: flex-start; font-size: 10px; letter-spacing: 0.16em; color: #e7b46a; border: 1px solid rgba(231, 180, 106, 0.35); padding: 3px 8px; border-radius: 999px; }
+.card h2 { margin: 0; font-size: 18px; }
+.card p { margin: 0; font-size: 12px; color: rgba(241, 233, 221, 0.78); line-height: 1.6; }
+.choices { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.choice { text-align: left; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(255, 235, 205, 0.16); background: rgba(255, 235, 205, 0.04); color: var(--text); font-size: 12px; cursor: pointer; }
+.choice:hover { border-color: rgba(231, 180, 106, 0.55); background: rgba(231, 180, 106, 0.08); }

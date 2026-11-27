@@ -9,6 +9,7 @@ import { StudioLights } from './three/scene/StudioLights'
 import { StudioRoom } from './three/scene/StudioRoom'
 import { Workbench } from './three/scene/Workbench'
 import { AssemblyDemo } from './ui/preview/AssemblyDemo'
+import { DayLoopDemo } from './ui/preview/DayLoopDemo'
 import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
 import { Hud } from './ui/layout/Hud'
@@ -34,13 +35,14 @@ function readParams() {
     lab: p.get('ui') === 'lab',
     assembly: p.get('ui') === 'assembly',
     settlement: p.get('ui') === 'settlement',
+    day: p.get('ui') === 'day',
     hud: p.get('hud') !== '0',
     debug: p.get('debug') === '1',
   }
 }
 
 export default function App() {
-  const { view, hud, debug, lab, assembly, settlement } = readParams()
+  const { view, hud, debug, lab, assembly, settlement, day } = readParams()
   if (lab) return <PanelLab />
   const preset = VIEWS[view] ?? VIEWS.hero
 
@@ -107,6 +109,8 @@ export default function App() {
       </Canvas>
       {assembly && <AssemblyDemo />}
       {settlement && <SettlementDemo />}
+      {day && <DayLoopDemo />}
+      {day && <div className="app-shell" style={{ pointerEvents: 'none' }} />}
       {hud && <Hud />}
       <FpsBadge showStats={debug} />
     </div>

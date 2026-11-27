@@ -31,7 +31,7 @@ export function AssemblyPanel({ orderLabel, budget, slots, current, options, iss
     <section className={styles.panel} aria-label="装机工作台">
       <header className={styles.head}>
         <div>
-          <h2>装机 · {orderLabel}</h2>
+          <h2>本单装配进度 · {orderLabel}</h2>
           <p className={styles.sub}>预算 ¥{budget} · 按步骤顺序安装</p>
         </div>
         <div className={styles.progress} style={{ background: 'conic-gradient(#b18f63 ' + progress + '%, rgba(255,235,205,0.08) 0)' }}>

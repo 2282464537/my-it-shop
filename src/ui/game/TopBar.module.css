@@ -1,0 +1,12 @@
+.bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 12;
+  display: flex; align-items: center; gap: 22px; padding: 0 22px;
+  background: rgba(18, 21, 22, 0.82); border-bottom: 1px solid rgba(255, 235, 205, 0.12);
+  backdrop-filter: blur(10px); color: var(--text);
+}
+.item { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.k { color: var(--text-dim); font-size: 11px; }
+.item b { font-size: 14px; font-weight: 500; }
+.cash { color: #d9c39a; }
+.rep { color: #9fd3a6; }
+.spacer { flex: 1; }
