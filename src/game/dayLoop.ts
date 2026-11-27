@@ -172,6 +172,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         day: state.day + 1,
         phase: 'DayStart',
         hour: OPEN_HOUR,
+        clock: OPEN_MINUTES,
         queue: [],
         current: undefined,
         events: [],

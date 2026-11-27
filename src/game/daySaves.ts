@@ -67,3 +67,18 @@ export async function loadDayState(): Promise<DayState | null> {
     return null
   }
 }
+/** 纯函数：日状态序列化（Vitest 可用，不依赖 IndexedDB） */
+export function serializeDayState(state: DayState): string {
+  return JSON.stringify({ version: VERSION, savedAt: Date.now(), state })
+}
+
+/** 纯函数：反序列化 + 版本校验 */
+export function deserializeDayState(text: string): DayState | null {
+  try {
+    const blob = JSON.parse(text) as { version: number; state: DayState }
+    if (blob.version !== VERSION || !blob.state || typeof blob.state.day !== 'number') return null
+    return blob.state
+  } catch {
+    return null
+  }
+}

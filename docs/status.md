@@ -21,3 +21,9 @@
 
 ## 截图
 docs/shots/ui-day-event.png · ui-day-queue.png · ui-day-settle.png · ui-day-report.png · ui-day-shop.png
+## D8–D10 批次（2026-11-27 18:10）
+
+- **3 天自动化用例：已绿**（tests/game/threeDays.test.ts）：纯函数跑 3 天（事件→接待→接单→装配→交付→结算→打烊→采购→次日），断言 day/clock/queue/history；存→读→继续第 3 天；坏存档返回 null。修了 NEXT_DAY 未重置 clock 的 bug。
+- **T4 飞入/吸附/螺丝动画：未做**（点击安装仍在，3D 拖拽按要求后置）。
+- **1B 换屏：未开始**。
+- 测试总数 75（超出 76 目标还差 1，需补一条）。
