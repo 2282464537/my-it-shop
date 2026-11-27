@@ -10,7 +10,23 @@ import styles from './DayLoopDemo.module.css'
 const PARTS_COST = 5200
 
 export function DayLoopDemo() {
-  const [state, setState] = useState<DayState>(() => createDayState(1, 12000, 50, 1))
+  const [state, setState] = useState<DayState>(() => {
+    const step = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('step')
+    const base = createDayState(2, 12600, 52, 1)
+    if (step === 'event') {
+      return { ...base, phase: 'RandomEvent', events: rollEvents({ day: 2, reputation: 52, level: 1, cash: 12600 }, 2 * 977 + 13) }
+    }
+    if (step === 'queue') {
+      return { ...base, phase: 'CustomerQueue', queue: generateOrders({ day: 2, reputation: 52 }).map((o) => o.customer) }
+    }
+    if (step === 'settle') {
+      return { ...base, phase: 'OrderSettlement', stats: { income: 7920, cost: 7386, tips: 120, profit: 654, served: 1, failed: 0 }, reputation: 54 }
+    }
+    if (step === 'report') {
+      return { ...base, phase: 'DayEndReport', hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
+    }
+    return base
+  })
   const dispatch = (action: Parameters<typeof dayReducer>[1]) => setState((s) => dayReducer(s, action))
 
   const customers = useMemo(() => {

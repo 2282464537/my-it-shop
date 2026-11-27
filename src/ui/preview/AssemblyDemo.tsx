@@ -53,7 +53,7 @@ export function AssemblyDemo() {
     if (found.some((i) => i.severity === 'block')) return
     setInstalled((s) => ({ ...s, [slot]: partId }))
     setOrder((o) => [...o, slot])
-    if (slot === 'post') setIssues([{ code: 'DONE', severity: 'warn', message: '自检通过：装机顺序得分 ' + stepScore([...order, slot]) + ' 分。', hint: '接入点亮动画与验收结算是下一段。' }])
+    if (slot === 'post') setIssues([{ code: 'DONE', severity: 'warn', message: '自检完成：装机顺序得分 ' + stepScore([...order, slot]) + ' 分。', hint: '接入点亮动画与验收结算是下一段。' }])
   }
 
   const undo = (slot: SlotId) => {
