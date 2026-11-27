@@ -1,7 +1,7 @@
 import { RoundedBox } from '@react-three/drei'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { mergedBoxes, mergedCylinders } from '../geometry'
+import { mergedBoxes, mergedCylinders, gpuCoverGeometry } from '../geometry'
 import { createMaterials, labelTexture, type PartMaterials } from '../materials'
 import { Fan } from './Fan'
 
@@ -9,6 +9,8 @@ import { Fan } from './Fan'
 const L = 0.304
 const H = 0.137
 const T = 0.061
+const FAN_X = [-L / 3, 0, L / 3]
+const FIN_COUNT = 30
 
 interface Props {
   position?: [number, number, number]
@@ -18,98 +20,110 @@ interface Props {
 export function BenchmarkGpu({ position = [0, 0, 0], rotationY = 0 }: Props) {
   const materials: PartMaterials = useMemo(() => createMaterials(), [])
   const labelMap = useMemo(() => labelTexture('RTX 5090', ''), [])
+  const finRef = useRef<THREE.InstancedMesh>(null)
 
+  /** 鳍片堆：InstancedMesh，30 片薄鳍片 */
+  const finGeo = useMemo(() => new THREE.BoxGeometry(L * 0.86, T * 0.42, 0.0008), [])
+  useEffect(() => {
+    const mesh = finRef.current
+    if (!mesh) return
+    const m = new THREE.Matrix4()
+    for (let i = 0; i < FIN_COUNT; i++) {
+      const z = -H * 0.43 + (i / (FIN_COUNT - 1)) * H * 0.86
+      m.makeTranslation(0, -T * 0.02, z)
+      mesh.setMatrixAt(i, m)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }, [])
 
-  const coverMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#5b646c', metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide }),
+  const coverGeo = useMemo(() => gpuCoverGeometry(L * 0.995, H * 0.99, FAN_X, 0.0472), [])
+
+  /** 4 根热管：沿卡长走，两端上翘接 I/O 侧 */
+  const heatpipes = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = []
+    for (const z of [-0.038, -0.013, 0.013, 0.038]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-L * 0.47, T * 0.0, z),
+        new THREE.Vector3(-L * 0.4, T * 0.04, z),
+        new THREE.Vector3(-L * 0.1, T * 0.05, z),
+        new THREE.Vector3(L * 0.3, T * 0.05, z),
+        new THREE.Vector3(L * 0.45, T * 0.03, z),
+      ])
+      geos.push(new THREE.TubeGeometry(curve, 36, 0.0028, 8, false))
+    }
+    const merged = geos.reduce((acc, g) => acc, geos[0])
+    return merged
+  }, [])
+
+  const skirts = useMemo(
+    () =>
+      mergedBoxes([
+        { size: [L * 0.99, T * 0.34, 0.006], pos: [0, T * 0.1, H * 0.494] },
+        { size: [L * 0.99, T * 0.34, 0.006], pos: [0, T * 0.1, -H * 0.494] },
+        { size: [L * 0.99, 0.008, 0.014], pos: [0, T * 0.47, H * 0.494] },
+        { size: [L * 0.99, 0.008, 0.014], pos: [0, T * 0.47, -H * 0.494] },
+        { size: [0.008, T * 0.92, H * 0.99], pos: [-L * 0.495, -T * 0.02, 0] },
+        { size: [0.008, T * 0.92, H * 0.99], pos: [L * 0.495, -T * 0.02, 0] },
+      ]),
     [],
   )
 
-  /** 顶盖：带三个风扇圆孔的挤出板（有厚度，边缘可见） */
-  const coverGeo = useMemo(() => {
-    const shape = new THREE.Shape()
-    shape.moveTo(-L / 2, -H / 2)
-    shape.lineTo(L / 2, -H / 2)
-    shape.lineTo(L / 2, H / 2)
-    shape.lineTo(-L / 2, H / 2)
-    shape.closePath()
-    for (const cx of [-L * 0.33, 0, L * 0.33]) {
-      const hole = new THREE.Path()
-      hole.absarc(cx, 0, 0.052, 0, Math.PI * 2, true)
-      shape.holes.push(hole)
-    }
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.005, bevelEnabled: false, curveSegments: 28 })
-    geo.rotateX(-Math.PI / 2)
-    geo.translate(0, T / 2 - 0.005, 0)
-    return geo
-  }, [])
-
-  const TRIM_X = [-L * 0.33, 0, L * 0.33]
-
-  const fins = useMemo(() => {
-    const spec = []
-    for (let i = 0; i < 22; i++) {
-      const z = -H * 0.44 + (i / 21) * H * 0.88
-      spec.push({
-        size: [L * 0.9, T * 0.42, 0.0009] as [number, number, number],
-        pos: [0, -T * 0.02, z] as [number, number, number],
-      })
-    }
-    return mergedBoxes(spec)
-  }, [])
-
-  const heatpipes = useMemo(
+  const backplateVents = useMemo(
     () =>
-      mergedCylinders(
-        [-0.036, -0.014, 0.014, 0.036].map((z) => ({
-          radius: 0.0026,
-          length: L * 0.88,
-          pos: [0, T * 0.13, z] as [number, number, number],
-          axis: 'x' as const,
+      mergedBoxes(
+        Array.from({ length: 7 }, (_, i) => ({
+          size: [0.0012, 0.0008, H * 0.36] as [number, number, number],
+          pos: [-L * 0.24 + i * 0.016, -T / 2 - 0.0006, 0] as [number, number, number],
         })),
       ),
     [],
   )
 
-  const sideRails = useMemo(
+  const backplateScrews = useMemo(
     () =>
-      mergedBoxes([
-        { size: [L * 0.995, T * 0.3, 0.007], pos: [0, -T * 0.34, H * 0.494] },
-        { size: [L * 0.995, T * 0.3, 0.007], pos: [0, -T * 0.34, -H * 0.494] },
-        { size: [L * 0.995, T * 0.08, 0.007], pos: [0, T * 0.46, H * 0.494] },
-        { size: [L * 0.995, T * 0.08, 0.007], pos: [0, T * 0.46, -H * 0.494] },
-        { size: [0.007, T * 0.99, H * 0.995], pos: [-L * 0.494, -T * 0.005, 0] },
-        { size: [0.007, T * 0.99, H * 0.995], pos: [L * 0.494, -T * 0.005, 0] },
-      ]),
+      mergedCylinders(
+        [
+          [-L * 0.45, H * 0.42],
+          [L * 0.45, H * 0.42],
+          [-L * 0.45, -H * 0.42],
+          [L * 0.45, -H * 0.42],
+        ].map(([x, z]) => ({
+          radius: 0.003,
+          length: 0.0024,
+          pos: [x, -T / 2 + 0.0005, z] as [number, number, number],
+          axis: 'y' as const,
+        })),
+      ),
     [],
   )
-
-
 
   const ioPorts = useMemo(
     () =>
       mergedBoxes([
-        { size: [0.0025, 0.0075, 0.0135], pos: [-L / 2 - 0.0025, -T * 0.06, 0.048] },
-        { size: [0.0025, 0.0075, 0.0135], pos: [-L / 2 - 0.0025, -T * 0.06, 0.03] },
-        { size: [0.0025, 0.0075, 0.0135], pos: [-L / 2 - 0.0025, -T * 0.06, 0.012] },
-        { size: [0.0025, 0.0075, 0.0135], pos: [-L / 2 - 0.0025, -T * 0.06, -0.006] },
+        { size: [0.003, 0.0072, 0.0145], pos: [-L / 2 - 0.002, -T * 0.07, 0.045] },
+        { size: [0.003, 0.0072, 0.0145], pos: [-L / 2 - 0.002, -T * 0.07, 0.027] },
+        { size: [0.003, 0.0072, 0.0145], pos: [-L / 2 - 0.002, -T * 0.07, 0.009] },
+        { size: [0.003, 0.0078, 0.013], pos: [-L / 2 - 0.002, -T * 0.07, -0.011] },
       ]),
     [],
   )
 
-  const screws = useMemo(
+  const ioBracket = useMemo(
     () =>
-      mergedCylinders(
-        [
-          [-L * 0.45, H * 0.44],
-          [L * 0.45, H * 0.44],
-          [-L * 0.45, -H * 0.44],
-          [L * 0.45, -H * 0.44],
-        ].map(([x, z]) => ({
-          radius: 0.0032,
-          length: 0.002,
-          pos: [x, -T / 2 - 0.0012, z] as [number, number, number],
-          axis: 'y' as const,
+      mergedBoxes([
+        { size: [0.003, T * 0.95, H * 0.95], pos: [-L / 2 - 0.001, 0, 0] },
+        { size: [0.0015, 0.004, 0.016], pos: [-L / 2 - 0.0022, T * 0.34, 0.045] },
+        { size: [0.0015, 0.004, 0.016], pos: [-L / 2 - 0.0022, T * 0.34, 0.009] },
+      ]),
+    [],
+  )
+
+  const connectorPins = useMemo(
+    () =>
+      mergedBoxes(
+        Array.from({ length: 12 }, (_, i) => ({
+          size: [0.0014, 0.0014, 0.0014] as [number, number, number],
+          pos: [0.05 + (i % 6) * 0.0021, T * 0.255 + Math.floor(i / 6) * 0.0026, H / 2 + 0.0092] as [number, number, number],
         })),
       ),
     [],
@@ -117,96 +131,82 @@ export function BenchmarkGpu({ position = [0, 0, 0], rotationY = 0 }: Props) {
 
   const cable = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.058, T * 0.2, H / 2 + 0.008),
-      new THREE.Vector3(0.062, T * 0.36, H / 2 + 0.014),
-      new THREE.Vector3(0.058, T * 0.5, H / 2 + 0.03),
-      new THREE.Vector3(0.044, T * 0.34, H / 2 + 0.05),
-      new THREE.Vector3(0.04, -T / 2 + 0.001, H / 2 + 0.072),
-      new THREE.Vector3(0.012, -T / 2 + 0.001, H / 2 + 0.1),
+      new THREE.Vector3(0.055, T * 0.25, H / 2 + 0.012),
+      new THREE.Vector3(0.06, T * 0.42, H / 2 + 0.02),
+      new THREE.Vector3(0.05, T * 0.5, H / 2 + 0.04),
+      new THREE.Vector3(0.03, T * 0.2, H / 2 + 0.06),
+      new THREE.Vector3(0.03, -T / 2 + 0.002, H / 2 + 0.1),
     ])
-    return new THREE.TubeGeometry(curve, 48, 0.0034, 8, false)
+    return new THREE.TubeGeometry(curve, 40, 0.0032, 8, false)
   }, [])
+
+  const goldfinger = useMemo(
+    () =>
+      mergedBoxes([
+        { size: [0.089, 0.004, 0.005], pos: [0.02, -T * 0.38, -H / 2 - 0.001] },
+        { size: [0.089, 0.0012, 0.0012], pos: [0.02, -T * 0.38, -H / 2 - 0.0026] },
+      ]),
+    [],
+  )
 
   return (
     <group position={position} rotation-y={rotationY} name="part:gpu-5090">
-      {/* 底部壳体 */}
-      <RoundedBox args={[L * 0.995, T * 0.58, H * 0.995]} radius={0.004} smoothness={2} position={[0, -T * 0.21, 0]}>
+      {/* 金属背板 + 散热开槽 */}
+      <mesh material={materials.steel} position={[0, -T / 2 + 0.001, 0]} name="feature:backplate">
+        <boxGeometry args={[L * 0.965, 0.002, H * 0.96]} />
+      </mesh>
+      <mesh geometry={backplateVents} material={materials.rubber} />
+      <mesh geometry={backplateScrews} material={materials.darkSteel} />
+
+      {/* 下壳体（含倒角） */}
+      <RoundedBox args={[L * 0.985, T * 0.3, H * 0.985]} radius={0.004} smoothness={2} position={[0, -T * 0.36, 0]}>
         <primitive object={materials.casePaint} attach="material" />
       </RoundedBox>
 
-      {/* 散热鳍片阵列 */}
-      <mesh geometry={fins} material={materials.alu} name="feature:fin-stack" />
+      {/* 鳍片堆（instanced） */}
+      <instancedMesh ref={finRef} args={[finGeo, materials.alu, FIN_COUNT]} name="feature:fin-stack" />
 
       {/* 热管 */}
       <mesh geometry={heatpipes} material={materials.copper} name="feature:heatpipes" />
 
-      {/* 三风扇 */}
+      {/* 三风扇（曲面叶片） */}
       <group name="feature:fan-blades">
-        <group position={[-L * 0.33, T * 0.34, 0]}>
-          <Fan radius={0.048} materials={materials} spin={0.3} ring={false} />
-        </group>
-        <group position={[0, T * 0.34, 0]}>
-          <Fan radius={0.048} materials={materials} spin={0.26} ring={false} />
-        </group>
-        <group position={[L * 0.33, T * 0.34, 0]}>
-          <Fan radius={0.048} materials={materials} spin={0.3} ring={false} />
-        </group>
+        {FAN_X.map((x) => (
+          <group key={x} position={[x, T * 0.18, 0]}>
+            <Fan radius={0.0455} blades={11} spin={0.35} materials={materials} />
+          </group>
+        ))}
       </group>
 
-      {/* 导流罩顶盖（三个圆形透风孔） */}
-      <mesh geometry={coverGeo} material={coverMaterial} name="feature:top-rails" />
-      {TRIM_X.map((x) => (
-        <mesh key={x} rotation-x={Math.PI / 2} position={[x, T / 2 + 0.0012, 0]} material={materials.darkSteel}>
-          <torusGeometry args={[0.0555, 0.0011, 8, 44]} />
-        </mesh>
-      ))}
+      {/* 导流罩顶盖（三孔，带倒角） */}
+      <mesh geometry={coverGeo} material={materials.shroudPaint} position={[0, T / 2 - 0.004, 0]} name="feature:top-rails" />
 
-      {/* 侧边导轨 */}
-      <mesh geometry={sideRails} material={materials.casePaint} />
+      {/* 侧裙与端盖（倒角结构） */}
+      <mesh geometry={skirts} material={materials.shroudPaint} />
 
-
-
-      {/* 金属背板 */}
-      <group name="feature:backplate">
-        <mesh material={materials.steel} position={[0, -T / 2 - 0.001, 0]}>
-          <boxGeometry args={[L * 0.97, 0.0018, H * 0.965]} />
-        </mesh>
-        <mesh geometry={screws} material={materials.darkSteel} />
-      </group>
-
-      {/* I/O 挡板 + 视频接口 */}
-      <group name="feature:io-bracket" position={[-L / 2 - 0.0015, 0, 0]}>
-        <mesh material={materials.steel}>
-          <boxGeometry args={[0.003, T * 0.96, H * 0.96]} />
-        </mesh>
-        <mesh geometry={ioPorts} material={materials.blackPlastic} />
-      </group>
+      {/* I/O 挡板 + 3×DP + 1×HDMI */}
+      <mesh geometry={ioBracket} material={materials.steel} name="feature:io-bracket" />
+      <mesh geometry={ioPorts} material={materials.blackPlastic} />
 
       {/* PCIe 金手指 */}
-      <group name="feature:pcie-goldfinger">
-        <mesh material={materials.darkPlastic} position={[0.02, -T * 0.36, -H / 2 - 0.0008]}>
-          <boxGeometry args={[0.089, 0.0034, 0.005]} />
-        </mesh>
-        <mesh material={materials.gold} position={[0.02, -T * 0.358, -H / 2 - 0.0028]}>
-          <boxGeometry args={[0.089, 0.0012, 0.0012]} />
-        </mesh>
-      </group>
+      <mesh geometry={goldfinger} material={materials.gold} name="feature:pcie-goldfinger" />
 
-      {/* 12VHPWR 供电口 + 编织线 */}
+      {/* 12VHPWR + 编织线 */}
       <group name="feature:12vhpwr">
-        <mesh material={materials.blackPlastic} position={[0.058, T * 0.2, H / 2 + 0.004]}>
-          <boxGeometry args={[0.026, 0.013, 0.009]} />
+        <mesh material={materials.blackPlastic} position={[0.058, T * 0.24, H / 2 + 0.004]}>
+          <boxGeometry args={[0.026, 0.013, 0.011]} />
         </mesh>
-        <mesh material={materials.darkSteel} position={[0.058, T * 0.25, H / 2 + 0.001]}>
-          <boxGeometry args={[0.03, 0.003, 0.007]} />
+        <mesh geometry={connectorPins} material={materials.gold} />
+        <mesh material={materials.darkSteel} position={[0.058, T * 0.3, H / 2 + 0.002]}>
+          <boxGeometry args={[0.03, 0.003, 0.008]} />
         </mesh>
         <mesh geometry={cable} material={materials.rubber} />
       </group>
 
-      {/* 侧面型号贴 */}
-      <mesh position={[0, T * 0.19, H * 0.494 + 0.0038]} name="feature:brand-bar">
-        <planeGeometry args={[0.15, 0.037]} />
-        <meshStandardMaterial map={labelMap} transparent alphaTest={0.3} metalness={0.25} roughness={0.5} />
+      {/* 侧面型号贴（贴在侧裙表面） */}
+      <mesh position={[0, T * 0.1, H / 2 + 0.0048]} name="feature:brand-bar">
+        <planeGeometry args={[0.058, 0.0145]} />
+        <meshStandardMaterial map={labelMap} transparent alphaTest={0.25} metalness={0.1} roughness={0.6} />
       </mesh>
     </group>
   )

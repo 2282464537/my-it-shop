@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber'
-import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import { Suspense } from 'react'
+import { Bloom, EffectComposer, SSAO, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { FpsProbe } from './three/FpsProbe'
 import { BenchmarkShowcase } from './three/parts/BenchmarkShowcase'
@@ -12,11 +13,12 @@ import { FpsBadge } from './ui/layout/FpsBadge'
 
 type Vec3 = [number, number, number]
 
-const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number }> = {
-  hero: { pos: [0.24, 1.3, 0.95], target: [-0.02, 0.9, -0.6], fov: 31 },
-  gpu: { pos: [0.3, 1.0, -0.1], target: [-0.05, 0.795, -0.6], fov: 30 },
-  mb: { pos: [0.5, 1.02, -0.02], target: [0.16, 0.755, -0.56], fov: 30 },
-  case: { pos: [0.2, 1.22, 0.28], target: [-0.58, 0.94, -0.62], fov: 36 },
+const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number; openCase?: boolean }> = {
+  hero: { pos: [0.18, 1.16, 0.72], target: [-0.1, 0.87, -0.6], fov: 32 },
+  gpu: { pos: [0.24, 0.97, -0.2], target: [-0.02, 0.795, -0.58], fov: 28 },
+  case: { pos: [0.18, 1.16, -0.1], target: [-0.6, 0.92, -0.64], fov: 40, openCase: true },
+  mb: { pos: [0.17, 1.2, -0.05], target: [0.17, 0.762, -0.56], fov: 28 },
+  top: { pos: [0.0, 3.4, -0.55], target: [0.0, 0.7, -0.6], fov: 42 },
 }
 
 function readParams() {
@@ -42,7 +44,7 @@ export default function App() {
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
-          gl.toneMappingExposure = 1.18
+          gl.toneMappingExposure = 1.1
           gl.shadowMap.type = THREE.PCFSoftShadowMap
         }}
       >
@@ -52,8 +54,17 @@ export default function App() {
         <Suspense fallback={null}>
           <StudioRoom />
           <Workbench />
-          <BenchmarkShowcase />
-          <Environment resolution={256} frames={1} environmentIntensity={1.15}>
+          <BenchmarkShowcase openCase={preset.openCase} />
+          <ContactShadows
+            position={[-0.1, 0.7535, -0.55]}
+            scale={2.6}
+            resolution={512}
+            far={0.5}
+            blur={2.6}
+            opacity={0.5}
+            color="#1b1410"
+          />
+          <Environment resolution={256} frames={1} environmentIntensity={1.1}>
             <Lightformer form="rect" intensity={0.55} color="#e9edf2" position={[0, 4.2, 0]} scale={[12, 12, 1]} rotation={[Math.PI / 2, 0, 0]} />
             <Lightformer form="rect" intensity={0.45} color="#ffe9d0" position={[0, 1.6, 3.4]} scale={[7, 3, 1]} />
             <Lightformer form="rect" intensity={0.5} color="#d5dee8" position={[-4, 2, 0]} scale={[4, 3, 1]} rotation={[0, Math.PI / 2, 0]} />
@@ -64,13 +75,26 @@ export default function App() {
         <OrbitControls
           makeDefault
           target={preset.target}
-          minDistance={0.4}
+          minDistance={0.35}
           maxDistance={4.5}
           maxPolarAngle={1.5}
           enableDamping
           dampingFactor={0.08}
         />
         <FpsProbe />
+        <EffectComposer multisampling={4} enableNormalPass>
+          <SSAO
+            intensity={26}
+            radius={0.05}
+            luminanceInfluence={0.55}
+            worldDistanceThreshold={0.9}
+            worldDistanceFalloff={0.6}
+            worldProximityThreshold={0.3}
+            worldProximityFalloff={0.1}
+          />
+          <Bloom intensity={0.12} luminanceThreshold={0.92} mipmapBlur />
+          <Vignette eskil={false} offset={0.12} darkness={0.42} />
+        </EffectComposer>
       </Canvas>
       {hud && <Hud />}
       <FpsBadge showStats={debug} />

@@ -17,3 +17,4 @@
 | 工作台特写与交互 | moonshotai/kimi-k3.1-pro | max | src/three |
 | 订单/报价/验收 UI | minimaxai/minimax-m3.1-flash | deep（该模型最高档，无 max） | src/ui |
 | 边界测试/审查 | nvidia/nemotron-3-ultra-550b-a55b | default（thinking always on） | tests |
+| 2026-11-27 14:50 | Wave 1 v2 重做（用户否决 blockout） | lead | deepseek-v4.1-flash-1017 | max | 完成，待审 | 117 calls / 17k tris / 165fps（RTX 3060, headless D3D11）；新增曲面叶片/transmission 玻璃/SSAO/场景道具 |

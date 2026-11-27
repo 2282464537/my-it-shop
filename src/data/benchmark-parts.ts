@@ -22,15 +22,15 @@ export const BENCHMARK_PARTS: BenchmarkPartSpec[] = [
     category: 'gpu',
     dimensionsMm: { length: 304, height: 137, thickness: 61 },
     features: [
-      { id: 'fan-blades', label: '三风扇叶片与轮毂' },
+      { id: 'fan-blades', label: '3×11 片曲面叶片+轮毂螺丝' },
       { id: 'fin-stack', label: '散热鳍片阵列' },
       { id: 'heatpipes', label: '4 根热管' },
       { id: 'backplate', label: '金属背板与螺丝' },
       { id: '12vhpwr', label: '12VHPWR 供电口' },
       { id: 'pcie-goldfinger', label: 'PCIe 金手指' },
-      { id: 'io-bracket', label: 'I/O 挡板与视频接口' },
-      { id: 'brand-bar', label: '侧边品牌灯条' },
-      { id: 'top-rails', label: '导流罩边框横梁' },
+      { id: 'io-bracket', label: 'I/O 挡板与 DP/HDMI' },
+      { id: 'brand-bar', label: '侧面型号贴纸' },
+      { id: 'top-rails', label: '导流罩顶盖（3 孔+倒角）' },
     ],
   },
   {
@@ -66,6 +66,7 @@ export const BENCHMARK_PARTS: BenchmarkPartSpec[] = [
       { id: 'psu-shroud', label: '电源仓' },
       { id: 'standoffs', label: '主板铜柱' },
       { id: 'front-io', label: '前置 I/O 与电源键' },
+      { id: 'hdd-cage', label: '硬盘架' },
     ],
   },
 ]

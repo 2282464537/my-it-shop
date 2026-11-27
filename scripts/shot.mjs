@@ -47,6 +47,13 @@ const evalRes = await send('Runtime.evaluate', {
       canvas: c ? [c.width, c.height] : null,
       fps: fps ? fps.textContent : null,
       stats: document.querySelector('[class*=fpsStats]')?.textContent ?? null,
+      renderer: (() => {
+        const c = document.createElement('canvas')
+        const gl = c.getContext('webgl2') || c.getContext('webgl')
+        if (!gl) return 'no-webgl'
+        const ext = gl.getExtension('WEBGL_debug_renderer_info')
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'masked'
+      })(),
       bodyChildren: document.body.children.length,
       rootHTML: document.getElementById('root')?.innerHTML.slice(0, 120)
     })

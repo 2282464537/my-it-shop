@@ -34,13 +34,13 @@ function makeTexture(
 export function pcbTexture(): THREE.CanvasTexture {
   return makeTexture(1024, 1024, (ctx) => {
     const rnd = mulberry32(7)
-    ctx.fillStyle = '#22352d'
+    ctx.fillStyle = '#0f1a17'
     ctx.fillRect(0, 0, 1024, 1024)
 
     // 底部噪点
     for (let i = 0; i < 6000; i++) {
       const a = 0.015 + rnd() * 0.03
-      ctx.fillStyle = `rgba(255,255,255,${a})`
+      ctx.fillStyle = `rgba(150,190,170,${a})`
       ctx.fillRect(rnd() * 1024, rnd() * 1024, 2, 2)
     }
 
@@ -49,7 +49,7 @@ export function pcbTexture(): THREE.CanvasTexture {
     for (let i = 0; i < 240; i++) {
       let x = Math.floor(rnd() * 1024)
       let y = Math.floor(rnd() * 1024)
-      ctx.strokeStyle = `rgba(${120 + rnd() * 50},${100 + rnd() * 35},${50 + rnd() * 24},${0.16 + rnd() * 0.18})`
+      ctx.strokeStyle = `rgba(${70 + rnd() * 40},${110 + rnd() * 40},${78 + rnd() * 30},${0.16 + rnd() * 0.14})`
       ctx.lineWidth = 1 + Math.floor(rnd() * 3)
       ctx.beginPath()
       ctx.moveTo(x, y)
@@ -172,24 +172,58 @@ export function labelTexture(text: string, sub = 'TEACHING SIMULATION'): THREE.C
 
 /** 木桌贴图 */
 export function woodTexture(): THREE.CanvasTexture {
-  return makeTexture(512, 512, (ctx) => {
+  return makeTexture(1024, 512, (ctx) => {
     const rnd = mulberry32(19)
-    ctx.fillStyle = '#8a6242'
-    ctx.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 70; i++) {
-      ctx.strokeStyle = `rgba(${50 + rnd() * 40},${32 + rnd() * 24},${18 + rnd() * 16},${0.15 + rnd() * 0.25})`
-      ctx.lineWidth = 1 + rnd() * 3
-      ctx.beginPath()
+    ctx.fillStyle = '#7d5c42'
+    ctx.fillRect(0, 0, 1024, 512)
+    // 细密木纹：多层低对比波浪线
+    for (let i = 0; i < 220; i++) {
+      ctx.strokeStyle = `rgba(${46 + rnd() * 26},${31 + rnd() * 18},${18 + rnd() * 12},${0.08 + rnd() * 0.12})`
+      ctx.lineWidth = 0.6 + rnd() * 1.8
       const y = rnd() * 512
+      ctx.beginPath()
       ctx.moveTo(0, y)
-      for (let x = 0; x <= 512; x += 16) {
-        ctx.lineTo(x, y + Math.sin((x + i * 40) / 42) * 4 + rnd() * 1.6)
+      for (let x = 0; x <= 1024; x += 8) {
+        ctx.lineTo(x, y + Math.sin((x + i * 23) / 58) * 3.2 + Math.sin(x / 13 + i) * 0.9 + rnd() * 0.7)
       }
       ctx.stroke()
     }
-    for (let i = 0; i < 2400; i++) {
-      ctx.fillStyle = `rgba(255,255,255,${rnd() * 0.03})`
-      ctx.fillRect(rnd() * 512, rnd() * 512, 1.6, 1.6)
+    // 木结
+    for (let k = 0; k < 5; k++) {
+      const cx = rnd() * 1024
+      const cy = rnd() * 512
+      for (let r = 2; r < 16; r += 2) {
+        ctx.beginPath()
+        ctx.ellipse(cx, cy, r * 2.4, r * 0.7, 0.1, 0, Math.PI * 2)
+        ctx.strokeStyle = `rgba(52,34,20,${0.06 + rnd() * 0.06})`
+        ctx.lineWidth = 1
+        ctx.stroke()
+      }
+    }
+    for (let i = 0; i < 5000; i++) {
+      ctx.fillStyle = `rgba(255,240,220,${rnd() * 0.025})`
+      ctx.fillRect(rnd() * 1024, rnd() * 512, 1.4, 1.4)
+    }
+  })
+}
+
+/** 洞洞板（工具墙） */
+export function pegboardTexture(): THREE.CanvasTexture {
+  return makeTexture(512, 512, (ctx) => {
+    ctx.fillStyle = '#3a3f42'
+    ctx.fillRect(0, 0, 512, 512)
+    for (let y = 12; y < 512; y += 26) {
+      for (let x = 12; x < 512; x += 26) {
+        ctx.beginPath()
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2)
+        ctx.fillStyle = '#15181a'
+        ctx.fill()
+      }
+    }
+    const rnd = mulberry32(77)
+    for (let i = 0; i < 1600; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${rnd() * 0.035})`
+      ctx.fillRect(rnd() * 512, rnd() * 512, 2, 2)
     }
   })
 }
@@ -217,12 +251,12 @@ export function concreteTexture(): THREE.CanvasTexture {
 /** 一站式材质工厂：保证同类零件材质一致 */
 export function createMaterials() {
   return {
-    casePaint: new THREE.MeshStandardMaterial({ color: '#4f575e', metalness: 0.5, roughness: 0.38 }),
-    shroudPaint: new THREE.MeshStandardMaterial({ color: '#3b4147', metalness: 1, roughness: 0.34 }),
-    fanBlade: new THREE.MeshStandardMaterial({ color: '#5d6873', metalness: 0.4, roughness: 0.38 }),
+    casePaint: new THREE.MeshStandardMaterial({ color: '#4e565d', metalness: 0.35, roughness: 0.46 }),
+    shroudPaint: new THREE.MeshStandardMaterial({ color: '#30363b', metalness: 0.4, roughness: 0.55 }),
+    fanBlade: new THREE.MeshStandardMaterial({ color: '#4a545e', metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide }),
     steel: new THREE.MeshStandardMaterial({ color: '#b4b9be', metalness: 0.88, roughness: 0.34 }),
     darkSteel: new THREE.MeshStandardMaterial({ color: '#5b6066', metalness: 1, roughness: 0.45 }),
-    alu: new THREE.MeshStandardMaterial({ color: '#c2c6ca', metalness: 0.9, roughness: 0.3 }),
+    alu: new THREE.MeshStandardMaterial({ color: '#7f858b', metalness: 0.66, roughness: 0.48 }),
     copper: new THREE.MeshStandardMaterial({ color: '#b06a3b', metalness: 1, roughness: 0.28 }),
     gold: new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 1, roughness: 0.22 }),
     blackPlastic: new THREE.MeshStandardMaterial({ color: '#141618', metalness: 0.15, roughness: 0.5 }),
