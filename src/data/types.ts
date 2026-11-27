@@ -79,7 +79,23 @@ export interface PsuPart extends PartBase {
   efficiency: '80+' | '80+ Bronze' | '80+ Gold' | '80+ Platinum'
 }
 
-export type Part = CpuPart | MbPart | GpuPart | CasePart | CoolerPart | PsuPart
+export interface MemPart extends PartBase {
+  category: 'mem'
+  ddrGen: DdrGen
+  capacityGb: number
+  mhz: number
+  modules: number
+  hasRgb: boolean
+}
+
+export interface SsdPart extends PartBase {
+  category: 'ssd'
+  capacityGb: number
+  pcieVer: number
+  readMbs: number
+}
+
+export type Part = CpuPart | MbPart | GpuPart | CasePart | CoolerPart | PsuPart | MemPart | SsdPart
 
 /** 规则层返回的兼容性问题 */
 export interface RuleIssue {

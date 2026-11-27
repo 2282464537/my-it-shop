@@ -44,11 +44,12 @@ describe('种子配件数据', () => {
     expect(GPUS.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('GPU 分数分 3 档（入门 / 主流 / 旗舰）', () => {
+  it('GPU 分数覆盖入门 / 主流 / 旗舰三档', () => {
     const scores = GPUS.map((g) => g.score).sort((a, b) => a - b)
     expect(scores[0]).toBeLessThan(60)
-    expect(scores[1]).toBeGreaterThan(70)
-    expect(scores[2]).toBeGreaterThan(90)
+    expect(Math.max(...scores)).toBeGreaterThan(90)
+    const tiers = new Set(scores.map((s) => (s < 60 ? 'entry' : s < 85 ? 'mid' : 'high')))
+    expect(tiers.size).toBeGreaterThanOrEqual(3)
   })
 
   it('所有配件 id 唯一、价格与功耗为正', () => {
