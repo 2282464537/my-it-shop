@@ -25,7 +25,7 @@ describe('事件不重复（跨天窗口）', () => {
     for (let day = 1; day <= 3; day++) {
       const events = rollEvents({ ...ctx, day }, day * 977 + 13, used)
       perDay.push(events.map((e) => e.id))
-      used = Array.from(new Set([...used, ...events.map((e) => e.id)])).slice(-8)
+      used = Array.from(new Set([...used, ...events.map((e) => e.id)])).slice(-14)
     }
     const flat = perDay.flat()
     const unique = new Set(flat)

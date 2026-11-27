@@ -2,6 +2,7 @@ import type { Customer, Order } from '../game/orders'
 import type { EventEffects, ShopEvent } from '../data/events'
 import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
 import type { ScreenGrade } from './phoneRepair'
+import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -60,6 +61,16 @@ export interface DayState {
   history: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
   /** 翻车收藏（随日存档持久化） */
   flops: FlopRecord[]
+  /** 累计利润（解锁工作站单用） */
+  totalProfit: number
+  /** 欠缴的固定成本（现金不足时欠一天） */
+  arrears: number
+  /** 连续低于 40 的口碑天数 */
+  lowRepStreak: number
+  /** 今日固定成本明细（日报展示） */
+  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
+  /** 库存件数（买的配件压现金） */
+  stockUnits: number
   stats: DayStats
 }
 
@@ -70,7 +81,8 @@ export type DayAction =
   | { type: 'ACCEPT_ORDER'; quote: number; grade?: ScreenGrade }
   | { type: 'REJECT_ORDER' }
   | { type: 'FINISH_BUILD' }
-  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string }
+  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number }
+  | { type: 'BUY_STOCK'; units: number; unitCost: number }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'START_SHOPPING' }
@@ -84,6 +96,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
+    totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
     stats: { ...emptyStats },
   }
 }
@@ -104,6 +117,35 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
     stock: s.stock + (effects.stock ?? 0),
     hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
     clock: Math.min(CLOSE_MINUTES, Math.max(OPEN_MINUTES, s.clock + (effects.hours ?? 0) * 60)),
+  }
+}
+
+/**
+ * 打烊结算固定成本：房租/水电/工具折旧 + 库存占用 + 昨日欠款。
+ * 现金不足则欠一天（记 arrears，口碑 -1），次日开盘提示。
+ */
+export function settleFixedCosts(state: DayState): DayState {
+  const costs = fixedCostsFor(state.day, state.level)
+  const inv = inventoryCost(state.stockUnits ?? 0)
+  const due = costs.total + inv + (state.arrears ?? 0)
+  const result = payFixedCosts(state.cash, due)
+  const reputation = Math.max(0, Math.min(100, state.reputation + result.reputationDelta))
+  const lowRepStreak = reputation < 40 ? (state.lowRepStreak ?? 0) + 1 : 0
+  return {
+    ...state,
+    cash: result.cash,
+    arrears: result.arrears,
+    reputation,
+    lowRepStreak,
+    lastCosts: {
+      rent: costs.rent,
+      utilities: costs.utilities,
+      depreciation: costs.depreciation,
+      inventory: inv,
+      total: due,
+      arrears: state.arrears ?? 0,
+      note: result.note,
+    },
   }
 }
 
@@ -155,7 +197,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         served: state.stats.served + (action.success ? 1 : 0),
         failed: state.stats.failed + (action.success ? 0 : 1),
       }
-      const reputation = Math.max(0, Math.min(100, state.reputation + (action.success ? 2 : -4)))
+      const repDelta = action.repDelta ?? (action.success ? 2 : -4)
+      const reputation = Math.max(0, Math.min(100, state.reputation + repDelta))
       const entry = { id: 'h' + state.history.length, customer: state.current?.customer.name ?? '顾客', amount: action.income, status: (action.success ? 'paid' : 'failed') as 'paid' | 'failed' }
       const flops = action.success
         ? state.flops ?? []
@@ -168,6 +211,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
           }))
       return {
         ...state, stats, reputation, flops,
+        totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - action.cost),
         cash: state.cash + action.income + action.tip - action.cost,
         phase: 'OrderSettlement',
         history: [entry, ...state.history].slice(0, 10),
@@ -188,8 +232,13 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (state.cash < action.cost) return state
       return { ...state, cash: state.cash - action.cost, purchases: [...state.purchases, action.id] }
     }
+    case 'BUY_STOCK': {
+      const total = action.units * action.unitCost
+      if (action.units <= 0 || state.cash < total) return state
+      return { ...state, cash: state.cash - total, stockUnits: (state.stockUnits ?? 0) + action.units }
+    }
     case 'CLOSE_SHOP':
-      return { ...state, phase: 'DayEndReport' }
+      return settleFixedCosts({ ...state, phase: 'DayEndReport' })
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
     case 'END_SHOPPING':
@@ -206,10 +255,12 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         current: undefined,
         events: [],
         resolvedEvents: [],
-        recentEventIds: Array.from(new Set([...(state.recentEventIds ?? []), ...state.events.map((e) => e.id)])).slice(-8),
+        // 至少保留最近 3 天的事件（每天最多 2 个），池子不够时由 rollEvents 自动放开
+        recentEventIds: Array.from(new Set([...(state.recentEventIds ?? []), ...state.events.map((e) => e.id)])).slice(-14),
         priceModifier: 0,
         tipBonus: 0,
         stats: { ...emptyStats },
+        lastCosts: undefined,
       }
     }
     default:

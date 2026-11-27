@@ -1,6 +1,7 @@
 import type { CpuPart, GpuPart, MemPart, PsuPart, CasePart, CoolerPart, MbPart, SsdPart } from '../data/types'
 import type { AcceptanceCriterion } from '../sim/acceptance'
 import { PHONE_MODELS, REPAIR_FAULTS, type RepairOrderInfo, type ScreenGrade } from './phoneRepair'
+import { dayProfile, isKindUnlocked } from './difficulty'
 
 export type OrderKind = 'office' | 'gaming' | 'stream' | 'workstation' | 'repair'
 export type CustomerType = 'student' | 'regular' | 'urgent' | 'weird' | 'enterprise'
@@ -46,6 +47,8 @@ export interface OrderGenOptions {
   reputation: number
   /** 随机种子，便于测试 */
   seed?: number
+  /** 累计利润，用于解锁工作站单；缺省按 0 处理 */
+  totalProfit?: number
 }
 
 /** 线性同余随机，保证同一 seed 产出稳定（可测） */
@@ -59,10 +62,13 @@ function rng(seed: number) {
 }
 
 /** 生成当日订单（纯函数，不依赖 UI） */
-export function generateOrders({ day, reputation, seed = day * 7919 + 17 }: OrderGenOptions): Order[] {
+export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalProfit = 0 }: OrderGenOptions): Order[] {
   const rnd = rng(seed)
-  const count = Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0))
-  const repFactor = 0.9 + reputation / 500
+  const profile = dayProfile(day)
+  const count = Math.max(1, Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders))
+  // 口碑越高、天数越晚，预算越高；难度曲线再乘一层
+  const repFactor = (0.9 + reputation / 500) * profile.budgetScale
+  const unlocked = { reputation, totalProfit }
 
   const orders: Order[] = []
   /** 当天不重复出现同一位顾客，避免队列里两个同名的人 */
@@ -74,17 +80,24 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17 }: Orde
       usedCustomers.add(cIndex)
     }
     const c = CUSTOMERS[cIndex]
-    const kindRoll = rnd()
-    const kind: OrderKind = kindRoll < 0.35 ? 'gaming' : kindRoll < 0.55 ? 'office' : kindRoll < 0.7 ? 'stream' : kindRoll < 0.85 ? 'workstation' : 'repair'
+    let kindRoll = rnd()
+    let kind: OrderKind = kindRoll < 0.35 ? 'gaming' : kindRoll < 0.55 ? 'office' : kindRoll < 0.7 ? 'stream' : kindRoll < 0.85 ? 'workstation' : 'repair'
+    // 未解锁的高预算单降级为普通整机单（不会凭空出现工作站/直播单）
+    for (let guard = 0; guard < 3 && !isKindUnlocked(kind, unlocked); guard++) {
+      kindRoll = rnd()
+      kind = kindRoll < 0.5 ? 'office' : kindRoll < 0.85 ? 'gaming' : 'repair'
+    }
     const repairGrade: ScreenGrade = rnd() < 0.55 ? 'third' : rnd() < 0.75 ? 'pulled' : 'genuine'
     const repairFault = REPAIR_FAULTS[Math.floor(rnd() * REPAIR_FAULTS.length)]
     const repairCost = PHONE_MODELS[0].screenPrices[repairGrade]
     const baseBudget =
       kind === 'office' ? 4500 : kind === 'gaming' ? 8000 : kind === 'stream' ? 11000 : kind === 'workstation' ? 16000 : Math.round((repairCost * 1.55 + 120) / 10) * 10
     const budget = Math.round((baseBudget * repFactor * (0.9 + rnd() * 0.25)) / 10) * 10
-    const urgent = c.type === 'urgent' || rnd() < 0.15
+    const urgent = c.type === 'urgent' || rnd() < profile.urgentChance
     const deadlineDays = urgent ? 1 : 2 + Math.floor(rnd() * 3)
-    const fps = kind === 'gaming' ? 100 : kind === 'stream' ? 80 : kind === 'workstation' ? 60 : 0
+    const baseFps = kind === 'gaming' ? 100 : kind === 'stream' ? 80 : kind === 'workstation' ? 60 : 0
+    // 前期验收目标低（教学），第 6 天起恢复到 100%
+    const fps = baseFps ? Math.round((baseFps * profile.targetScale) / 5) * 5 : 0
 
     const criteria: AcceptanceCriterion[] = []
     if (kind !== 'repair') {

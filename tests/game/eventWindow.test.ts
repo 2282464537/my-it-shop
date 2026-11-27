@@ -19,7 +19,7 @@ describe('跨天事件窗口累积', () => {
     const day3 = dayReducer(day2WithEvents, { type: 'NEXT_DAY' })
     expect(day3.recentEventIds).toContain(SHOP_EVENTS[0].id)
     expect(day3.recentEventIds).toContain(SHOP_EVENTS[1].id)
-    expect(day3.recentEventIds.length).toBeLessThanOrEqual(8)
+    expect(day3.recentEventIds.length).toBeLessThanOrEqual(14)
   })
 
   it('窗口不会无限增长', () => {
@@ -27,6 +27,7 @@ describe('跨天事件窗口累积', () => {
     for (let i = 0; i < 12; i++) {
       s = dayReducer({ ...s, phase: 'DayEndReport', events: [SHOP_EVENTS[i % SHOP_EVENTS.length]] }, { type: 'NEXT_DAY' })
     }
-    expect(s.recentEventIds.length).toBeLessThanOrEqual(8)
+    expect(s.recentEventIds.length).toBeLessThanOrEqual(14)
+    expect(s.recentEventIds.length).toBeGreaterThanOrEqual(6)
   })
 })

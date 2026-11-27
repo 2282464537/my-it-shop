@@ -31,7 +31,7 @@ export interface ShopEvent {
   choices: EventChoice[]
 }
 
-/** 12 个随机事件（每天抽 1–2 个；玩家选择影响当天经营） */
+/** 22 个随机事件（每天抽 1–2 个；玩家选择影响当天经营，每个事件都有取舍） */
 export const SHOP_EVENTS: ShopEvent[] = [
   {
     id: 'rush-hour', title: '早高峰', description: '开门前就有人在门口等，今天上午客流明显更旺。',
@@ -133,7 +133,93 @@ export const SHOP_EVENTS: ShopEvent[] = [
       { id: 'borrow', label: '先借隔壁的（省 180，口碑−1，损失 1 小时）', effects: { reputation: -1, hours: -1 } },
     ],
   },
+  {
+    id: 'slow-season', title: '淡季', description: '这周学生都放假回家了，街上人明显少了。',
+    weight: 9,
+    choices: [
+      { id: 'ads', label: '花钱做社区广告（花 260，顾客不减）', effects: { cash: -260 } },
+      { id: 'rest', label: '接受淡季，少接单（顾客 -1，省下广告费）', effects: { customers: -1 } },
+    ],
+  },
+  {
+    id: 'big-client-haggle', title: '大客户压价', description: '一家小公司想一次配 3 台办公机，但把价格压得很死。',
+    weight: 8,
+    condition: (c) => c.reputation >= 45,
+    choices: [
+      { id: 'accept', label: '接下大单（价格 -10%，多 2 位顾客）', effects: { priceModifier: -0.1, customers: 2 } },
+      { id: 'counter', label: '只让 3%（多 1 位顾客，口碑 +1）', effects: { priceModifier: -0.03, customers: 1, reputation: 1 } },
+    ],
+  },
+  {
+    id: 'staff-raise', title: '员工涨薪', description: '店里的小工说别家给得多，想涨点工资。',
+    weight: 7,
+    condition: (c) => c.level >= 2,
+    choices: [
+      { id: 'raise', label: '给他涨（花 220，口碑 +2，干活更稳）', effects: { cash: -220, reputation: 2 } },
+      { id: 'refuse', label: '先不涨（省钱，口碑 -1）', effects: { reputation: -1 } },
+    ],
+  },
+  {
+    id: 'rival-opens', title: '隔壁开店抢客', description: '街口新开了一家装机店，挂出开业八折。',
+    weight: 9,
+    choices: [
+      { id: 'fight', label: '跟进打折（价格 -7%，顾客不减）', effects: { priceModifier: -0.07 } },
+      { id: 'focus', label: '不打价格战，做服务（顾客 -1，口碑 +2）', effects: { customers: -1, reputation: 2 } },
+    ],
+  },
+  {
+    id: 'platform-audit', title: '平台抽检', description: '平台抽检售后返修率，这次抽查到你这儿了。',
+    weight: 7,
+    choices: [
+      { id: 'prep', label: '提前自检所有机器（花 180，不扣分）', effects: { cash: -180 } },
+      { id: 'gamble', label: '赌一把不处理（省 180，口碑 -2）', effects: { reputation: -2 } },
+    ],
+  },
+  {
+    id: 'parts-shortage', title: '配件断货', description: '上游渠道说这批显卡要等一周，今天拿货紧张。',
+    weight: 8,
+    choices: [
+      { id: 'pay-premium', label: '加价从别处调货（花 240，库存 +2）', effects: { cash: -240, stock: 2 } },
+      { id: 'wait', label: '等一周（少接 1 单，省下加价）', effects: { customers: -1 } },
+    ],
+  },
+  {
+    id: 'returning-client', title: '老客户回头', description: '上个月装机的老客户又来了，还介绍了个高预算的朋友。',
+    weight: 7,
+    condition: (c) => c.reputation >= 50,
+    choices: [
+      { id: 'gift', label: '送一次上门维护（花 120，口碑 +2、多 1 位顾客）', effects: { cash: -120, reputation: 2, customers: 1 } },
+      { id: 'normal-price', label: '按标准价接（多 1 位顾客）', effects: { customers: 1 } },
+    ],
+  },
+  {
+    id: 'city-contest', title: '同城装机比赛', description: '本地商圈办装机比赛，赢了有奖金和曝光。',
+    weight: 6,
+    choices: [
+      { id: 'enter', label: '报名参赛（花 150，口碑 +3）', effects: { cash: -150, reputation: 3 } },
+      { id: 'skip', label: '不参加，专心做生意（顾客 +1）', effects: { customers: 1 } },
+    ],
+  },
+  {
+    id: 'bad-review-wave', title: '差评潮', description: '连续几天口碑走低，平台上出现了一串差评。',
+    weight: 3,
+    condition: (c) => c.reputation < 42,
+    choices: [
+      { id: 'apologize', label: '逐条回复并补偿（花 300，口碑 +3）', effects: { cash: -300, reputation: 3 } },
+      { id: 'ignore', label: '先不管，靠新单冲淡（顾客 -1）', effects: { customers: -1 } },
+    ],
+  },
+  {
+    id: 'power-bill', title: '电费超支', description: '这个月空调和烤机测试开太猛，电费单超出预算。',
+    weight: 8,
+    condition: (c) => c.day >= 6,
+    choices: [
+      { id: 'pay-bill', label: '老实交电费（花 200）', effects: { cash: -200 } },
+      { id: 'cut-hours', label: '缩短营业时段省电（损失 1 小时）', effects: { hours: -1 } },
+    ],
+  },
 ]
+
 
 /** 线性同余，保证同一 seed 抽到相同事件（可测） */
 function rng(seed: number) {

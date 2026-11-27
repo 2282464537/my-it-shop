@@ -3,8 +3,8 @@ import { SHOP_EVENTS, rollEvents } from '../../src/data/events'
 import { PHASE_ORDER, createDayState, dayReducer, nextPhase, type DayState } from '../../src/game/dayLoop'
 
 describe('随机事件表', () => {
-  it('至少 12 个事件，每个都有权重与至少 2 个选择', () => {
-    expect(SHOP_EVENTS.length).toBeGreaterThanOrEqual(12)
+  it('至少 20 个事件，每个都有权重与至少 2 个选择', () => {
+    expect(SHOP_EVENTS.length).toBeGreaterThanOrEqual(20)
     for (const e of SHOP_EVENTS) {
       expect(e.weight).toBeGreaterThan(0)
       expect(e.choices.length).toBeGreaterThanOrEqual(2)

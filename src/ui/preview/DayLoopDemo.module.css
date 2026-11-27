@@ -29,3 +29,23 @@
 .okLine { color: #b7dcbb; background: rgba(159,211,166,0.08); border-color: rgba(159,211,166,0.25) !important; }
 .badLine { color: #d98282; background: rgba(217,130,130,0.08); border-color: rgba(217,130,130,0.28) !important; }
 .hintLine { margin: 0; font-size: 10px; color: var(--text-dim); }
+.cardWide { width: min(760px, calc(100vw - 48px)); padding: 16px; border-radius: 14px; background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px; }
+.cardWide h2 { margin: 0; font-size: 16px; }
+.optionGridData { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.optionCard, .optionCardOn { text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,235,205,0.03); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.optionCard:hover { border-color: rgba(231,180,106,0.5); }
+.optionCardOn { border-color: rgba(231,180,106,0.8); background: rgba(231,180,106,0.12); box-shadow: 0 0 0 1px rgba(231,180,106,0.25) inset; }
+.optionLabel { font-size: 13px; font-weight: 600; color: #f0d6a8; }
+.optionSummary { font-size: 10px; line-height: 1.5; color: var(--text-dim); }
+.optionStats { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 10px; color: rgba(241,233,221,0.8); }
+.optionStats em { font-style: normal; }
+.optionTags { font-size: 9px; color: var(--text-dim); letter-spacing: 0.04em; }
+.okText { color: #9fd3a6 !important; }
+.warnText { color: #e7b46a !important; }
+.badText { color: #d98282 !important; }
+.buildLine { margin: 0; font-size: 11px; color: #eadcc7; line-height: 1.5; }
+.subLine { margin: 0; font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+@media (max-width: 640px) {
+  .cardWide { width: calc(100vw - 24px); max-height: calc(100vh - 76px); overflow: auto; }
+  .optionGridData { grid-template-columns: 1fr; }
+}

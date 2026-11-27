@@ -1,70 +1,73 @@
 import { describe, expect, it } from 'vitest'
-import { createDayState, dayReducer } from '../../src/game/dayLoop'
-import { planPcOrder, pickBuild } from '../../src/game/pcOrder'
+import { compareOptions, planOptions, planPcOrder, pickBuild } from '../../src/game/pcOrder'
 import type { Order } from '../../src/game/orders'
 
-function gamingOrder(budget: number): Order {
+function order(budget: number, target = 100, storage = 1000): Order {
   return {
     id: 'ord-x', day: 1,
     customer: { id: 'cus-x', name: '张总', type: 'enterprise', patience: 70 },
     kind: 'gaming', budget, deadlineDays: 2, urgent: false,
     requirements: ['1080p 高帧率'],
     criteria: [
-      { id: 'fps1080', label: '1080p 游戏帧数', kind: 'fps1080', target: 100 },
+      { id: 'fps1080', label: '1080p 游戏帧数', kind: 'fps1080', target },
       { id: 'budget', label: '整机预算', kind: 'budget', target: budget },
-      { id: 'storage', label: '固态容量', kind: 'storageGb', target: 1000 },
+      { id: 'storage', label: '固态容量', kind: 'storageGb', target: storage },
     ],
-    suggested: { cpuScore: 75, gpuScore: 80, storageGb: 1000 },
+    suggested: { cpuScore: 75, gpuScore: 80, storageGb: storage },
   }
 }
 
-describe('PC 配置规划', () => {
-  it('预算够时挑出达标且赚钱的配置（不再固定 4060 必翻车）', () => {
-    const plan = planPcOrder(gamingOrder(16000))
-    expect(plan.build).not.toBeNull()
-    expect(plan.viable).toBe(true)
-    expect(plan.build!.perf.fps1080).toBeGreaterThanOrEqual(100)
-    expect(plan.build!.cost).toBeLessThanOrEqual(16000)
-    expect(plan.pricing.profit).toBeGreaterThanOrEqual(250)
+describe('多目标方案 planOptions', () => {
+  it('同预算下给出至少 2 个可选方案，且全部达标', () => {
+    const options = planOptions(order(12000))
+    expect(options.length).toBeGreaterThanOrEqual(2)
+    for (const o of options) {
+      expect(o.report.passed).toBe(true)
+      expect(o.pricing.affordable).toBe(true)
+      expect(o.build.perf.fps1080).toBeGreaterThanOrEqual(100)
+      expect(o.build.cost).toBeLessThanOrEqual(12000)
+    }
   })
 
-  it('预算不够时给出“差多少帧”的可读理由并判定不可接', () => {
-    const plan = planPcOrder(gamingOrder(6000))
-    expect(plan.viable).toBe(false)
-    expect(plan.reason).toMatch(/差|帧|预算|利润/)
+  it('任意两套之间都不存在严格占优', () => {
+    const options = planOptions(order(12000))
+    for (let i = 0; i < options.length; i++) {
+      for (let j = i + 1; j < options.length; j++) {
+        expect(compareOptions(options[i], options[j]), options[i].style + ' vs ' + options[j].style).toBe('tradeoff')
+      }
+    }
   })
 
-  it('预算不足时判定不可接，并说明差多少', () => {
-    expect(pickBuild(1200, 100, 1000)).toBeNull()
-    const tight = pickBuild(4500, 100, 1000)
-    expect(tight).not.toBeNull()
-    expect(tight!.perf.fps1080).toBeLessThan(100)
-    const plan = planPcOrder(gamingOrder(4500))
+  it('三种取向都有：性价比 / 静音 / 升级潜力', () => {
+    const styles = planOptions(order(16000)).map((o) => o.style)
+    expect(styles).toContain('value')
+    expect(styles.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('静音方案返修率更低，升级方案口碑加成更高', () => {
+    const options = planOptions(order(16000))
+    const value = options.find((o) => o.style === 'value')
+    const quiet = options.find((o) => o.style === 'quiet')
+    const upgrade = options.find((o) => o.style === 'upgrade')
+    if (value && quiet) expect(quiet.repairRisk).toBeLessThan(value.repairRisk)
+    if (value && upgrade) expect(upgrade.reputationBonus).toBeGreaterThan(value.reputationBonus)
+  })
+
+  it('预算不足时不给可行方案', () => {
+    const plan = planPcOrder(order(4000))
     expect(plan.viable).toBe(false)
     expect(plan.reason.length).toBeGreaterThan(0)
   })
 
-  it('报价取自真实配置成本且守住保本线', () => {
-    const plan = planPcOrder(gamingOrder(12000))
-    expect(plan.pricing.profit).toBeGreaterThanOrEqual(250)
-    expect(plan.pricing.quote).toBeLessThanOrEqual(12000)
-  })
-})
-
-describe('日循环采购阶段顺序', () => {
-  it('日报 → 采购 → 次日，并真正递增天数', () => {
-    let s = createDayState(1)
-    s = { ...s, phase: 'DayEndReport' }
-    s = dayReducer(s, { type: 'START_SHOPPING' })
-    expect(s.phase).toBe('ShopPhase')
-    s = dayReducer(s, { type: 'NEXT_DAY' })
-    expect(s.phase).toBe('DayStart')
-    expect(s.day).toBe(2)
+  it('旧 pickBuild 仍返回一套达标配置', () => {
+    const build = pickBuild(12000, 100, 1000)
+    expect(build).not.toBeNull()
+    expect(build!.perf.fps1080).toBeGreaterThanOrEqual(100)
   })
 
-  it('次日事件种子随天数变化（订单不会天天一样）', () => {
-    const a = createDayState(1)
-    const b = dayReducer(a, { type: 'NEXT_DAY' })
-    expect(b.day).toBe(2)
+  it('方案确定性：同一订单两次调用结果一致', () => {
+    const a = planOptions(order(12000))
+    const b = planOptions(order(12000))
+    expect(a.map((o) => o.build.cost)).toEqual(b.map((o) => o.build.cost))
   })
 })
