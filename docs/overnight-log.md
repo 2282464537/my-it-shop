@@ -32,3 +32,18 @@
 - 同一任务连续 3 次失败
 - 单轮改动 >15 文件
 - git 冲突或未预期文件删除
+
+## 02:15 · 定时任务已创建（供早班核对）
+
+- schedule id: `schedule-5f62dfa0-9575-4edd-bf13-eff7f4f0a817`
+- 标题「我的IT小铺通宵制作」，每 30 分钟一次，共 24 次（约 12 小时，到 2026-11-28 约 14:00）
+- target: new_once（同一新会话连续接力，保持上下文）
+- prompt 内含：读 playbook/overnight-log、跑基线、逐项做、每项 commit、硬停手条件
+
+## 待用户确认生效的一步
+
+配置改动（默认模型 → codearts/deepseek-v4.1-flash-1017 max；子 agent 白名单 +codearts/+qoder）写在
+`~/.dsh/profiles/desktop/cordis.patch.yml`，备份为 `cordis.patch.yml.bak-director-20261128`。
+
+**需要重启 DSH 一次才生效**；重启前新会话仍用 qoder/dfmodel、子 agent 只有 qoder。
+重启方式：退出托盘图标 → 重新打开 DeepSeek Agent。重启后新建对话即自动使用 codearts/max 与 41 条子 agent 路由。
