@@ -1,0 +1,22 @@
+.panel {
+  width: 360px; padding: 16px; border-radius: 14px;
+  background: rgba(24, 27, 28, 0.84); border: 1px solid rgba(255, 235, 205, 0.14);
+  color: var(--text); display: flex; flex-direction: column; gap: 12px;
+}
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.head h2 { margin: 0; font-size: 15px; }
+.ok { color: #9fd3a6; font-size: 12px; }
+.fail { color: #e7b46a; font-size: 12px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.list li { display: flex; gap: 10px; align-items: flex-start; }
+.mark { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; flex: none; }
+.pass .mark { background: rgba(159, 211, 166, 0.18); color: #9fd3a6; }
+.miss .mark { background: rgba(217, 130, 130, 0.16); color: #d98282; }
+.label { margin: 0; font-size: 12px; color: #eadcc7; }
+.reason { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); }
+.foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+.foot div { display: flex; flex-direction: column; gap: 2px; }
+.foot span { font-size: 10px; color: var(--text-dim); }
+.foot b { font-size: 18px; color: #9fd3a6; font-weight: 500; }
+.primary { padding: 9px 16px; border-radius: 8px; background: rgba(159, 211, 166, 0.16); color: #cfe9d2; border: 1px solid rgba(159, 211, 166, 0.28); font-size: 12px; cursor: pointer; }
+.primary:disabled { opacity: 0.35; cursor: not-allowed; }

@@ -108,3 +108,9 @@ it-shop/
 4. 收尾审查：nemotron-3-ultra-550b（只写 tests，等前两项完成后派）
 
 写域互斥：子 agent 不改 package.json / vite / tsconfig / lockfile，不装依赖、不跑 pnpm build。
+## 9. Wave 2 实际执行（2026-11-27 15:25）
+
+- 免费车道子 agent 连续失败（kimi/minimax 一次，deepseek-free/step-5 重试一次，均无产出），按降级规则由主 agent 接手。
+- 已完成：25 件配件（8 类）、perf/quote/acceptance/economy + 5 条兼容规则、45 个测试全绿、game store（zustand）。
+- UI：OrderCard / QuoteDialog / AcceptancePanel / PanelLab（`?ui=lab` 预览）。
+- 待办：订单生成器、日循环接线、装机步骤机（T4）、存档（IndexedDB）。

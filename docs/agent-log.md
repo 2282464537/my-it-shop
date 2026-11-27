@@ -18,3 +18,9 @@
 | 订单/报价/验收 UI | minimaxai/minimax-m3.1-flash | deep（该模型最高档，无 max） | src/ui |
 | 边界测试/审查 | nvidia/nemotron-3-ultra-550b-a55b | default（thinking always on） | tests |
 | 2026-11-27 14:50 | Wave 1 v2 重做（用户否决 blockout） | lead | deepseek-v4.1-flash-1017 | max | 完成，待审 | 117 calls / 17k tris / 165fps（RTX 3060, headless D3D11）；新增曲面叶片/transmission 玻璃/SSAO/场景道具 |
+| 2026-11-27 15:09 | Wave2 rules-data（kimi-k3.1-pro @ max） | rules-data | moonshotai/kimi-k3.1-pro | max | 失败（无产出） | 无关闭消息；按降级规则换模型 |
+| 2026-11-27 15:09 | Wave2 ui-panels（minimax @ deep） | ui-panels | minimaxai/minimax-m3.1-flash | deep | 失败（无产出） | 无关闭消息 |
+| 2026-11-27 15:20 | Wave2 rules-data 重试（deepseek-free @ max） | rules-data-2 | deepseek-v4.1-flash-free | max | 失败（立即退出） | 连续 2 次失败 → 主 agent 接手 |
+| 2026-11-27 15:20 | Wave2 ui-panels 重试（step-5） | ui-panels-2 | stepfun-ai/step-5-preview | 默认（thinking always on） | 失败（无产出） | 连续 2 次失败 → 主 agent 接手 |
+| 2026-11-27 15:24 | Wave2 数据/规则（主 agent 接手） | lead | deepseek-v4.1-flash-1017 | max | 成功 | 25 件配件、perf/quote/acceptance/economy、45 测试全绿 |
+| 2026-11-27 15:25 | Wave2 UI 面板（主 agent 接手） | lead | deepseek-v4.1-flash-1017 | max | 成功 | OrderCard / QuoteDialog / AcceptancePanel / PanelLab（?ui=lab） |
