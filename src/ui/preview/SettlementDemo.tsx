@@ -14,7 +14,8 @@ function buildCase(withGoodSsd: boolean) {
   const ssd = SSDS.find((s) => s.id === (withGoodSsd ? 'ssd-1t-pcie4' : 'ssd-1t-pcie4'))!
   const cost = cpu.price + gpu.price + mb.price + mem.price + ssd.price
   const perf = estimatePerf(cpu, gpu, mem)
-  const quote = suggestQuote({ partsCost: cost, reputation: 52 }).recommended
+  const suggestion = suggestQuote({ partsCost: cost, reputation: 52 })
+  const quote = Math.min(suggestion.recommended, budget - 200)
   const storageGb = withGoodSsd ? 1000 : 500
   const report = evaluateAcceptance(
     [
@@ -26,7 +27,7 @@ function buildCase(withGoodSsd: boolean) {
   )
   const q = evaluateQuote(quote, cost)
   const tip = report.passed ? 120 : 0
-  const income = quote + tip
+  const income = report.passed ? quote + tip : Math.round(quote * 0.6)
   const profit = income - cost
   return { cost, quote, income, profit, tip, perf, report, q }
 }
