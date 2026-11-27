@@ -1,0 +1,51 @@
+import { BENCHMARK_PARTS } from '../../data/benchmark-parts'
+import styles from './Hud.module.css'
+
+export function Hud() {
+  return (
+    <>
+      <header className={styles.header}>
+        <div className={styles.brand}>
+          <span className={styles.logo}>🔧</span>
+          <div>
+            <h1 className={styles.title}>我的IT小铺</h1>
+            <p className={styles.subtitle}>MY IT SHOP · 3D 装机模拟</p>
+          </div>
+        </div>
+        <div className={styles.stageTag}>
+          <span className={styles.dot} />
+          T1 脚手架 · 空场景 · Wave 1 标杆件
+        </div>
+      </header>
+
+      <aside className={styles.parts}>
+        <div className={styles.partsHead}>
+          <span>画风基准</span>
+          <span className={styles.muted}>可辨识特征清单</span>
+        </div>
+        {BENCHMARK_PARTS.map((part) => (
+          <section key={part.id} className={styles.part}>
+            <div className={styles.partTitle}>
+              <span>{part.label}</span>
+              <span className={styles.count}>{part.features.length} 项</span>
+            </div>
+            <div className={styles.dims}>
+              {part.dimensionsMm.length} × {part.dimensionsMm.height}
+              {part.dimensionsMm.thickness ? ` × ${part.dimensionsMm.thickness}` : ''} mm
+            </div>
+            <ul className={styles.features}>
+              {part.features.map((f) => (
+                <li key={f.id}>{f.label}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </aside>
+
+      <footer className={styles.footer}>
+        <span className={styles.muted}>教学模拟 · 非官方 · 参数为估算</span>
+        <span className={styles.muted}>拖拽旋转查看细节 · 滚轮缩放</span>
+      </footer>
+    </>
+  )
+}

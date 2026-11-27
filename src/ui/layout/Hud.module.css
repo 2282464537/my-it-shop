@@ -1,0 +1,189 @@
+.header {
+  position: fixed;
+  top: 20px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: rgba(24, 27, 28, 0.72);
+  border: 1px solid rgba(255, 235, 205, 0.12);
+  backdrop-filter: blur(10px);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #2f3a37, #1e2523);
+  border: 1px solid rgba(255, 226, 189, 0.18);
+  font-size: 19px;
+}
+
+.title {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: #f1e9dd;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(241, 233, 221, 0.45);
+}
+
+.stageTag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 235, 205, 0.14);
+  font-size: 12px;
+  color: rgba(241, 233, 221, 0.75);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9fd3a6;
+  box-shadow: 0 0 10px rgba(159, 211, 166, 0.8);
+}
+
+.parts {
+  position: fixed;
+  top: 20px;
+  right: 22px;
+  width: 356px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(24, 27, 28, 0.74);
+  border: 1px solid rgba(255, 235, 205, 0.12);
+  backdrop-filter: blur(10px);
+  z-index: 10;
+  scrollbar-width: thin;
+}
+
+.partsHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #f1e9dd;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 235, 205, 0.1);
+}
+
+.part {
+  padding: 12px 0 4px;
+  border-bottom: 1px dashed rgba(255, 235, 205, 0.08);
+}
+
+.part:last-child {
+  border-bottom: none;
+}
+
+.partTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: #f3e6d2;
+}
+
+.count {
+  font-size: 11px;
+  color: #9fd3a6;
+}
+
+.dims {
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(241, 233, 221, 0.4);
+  letter-spacing: 0.04em;
+}
+
+.features {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  font-size: 11px;
+  color: rgba(241, 233, 221, 0.62);
+}
+
+.features li::before {
+  content: '·';
+  margin-right: 5px;
+  color: #b18f63;
+}
+
+.footer {
+  position: fixed;
+  bottom: 18px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(241, 233, 221, 0.35);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.muted {
+  color: rgba(241, 233, 221, 0.38);
+  font-size: 11px;
+}
+
+.fps {
+  position: fixed;
+  right: 24px;
+  bottom: 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(24, 27, 28, 0.7);
+  border: 1px solid rgba(255, 235, 205, 0.1);
+  z-index: 10;
+}
+
+.fpsValue {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: #9fd3a6;
+}
+
+.fpsUnit {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(241, 233, 221, 0.4);
+}
+
+.fpsStats {
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 235, 205, 0.16);
+  font-size: 10px;
+  color: rgba(241, 233, 221, 0.45);
+  font-variant-numeric: tabular-nums;
+}

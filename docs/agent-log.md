@@ -1,0 +1,19 @@
+# Agent 日志
+
+| 时间 | 任务 | 执行者 | 模型 | effort | 结果 | 备注 |
+|---|---|---|---|---|---|---|
+| 2026-11-27 13:13 | 读简报 + 出 v1 计划 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 用户确认并提 5 点修订 |
+| 2026-11-27 13:13 | 环境/模型探测 | lead | deepseek-v4.1-flash-1017 | max | 成功 | node v24.20.0 / npm 11.19.0 / corepack 0.35.0 / pnpm 12.23.0；minimax 无 max 档 → deep |
+| 2026-11-27 13:29 | 依赖安装 | lead | - | - | 成功 | pnpm install；esbuild postinstall 被 pnpm 默认忽略但不影响构建 |
+| 2026-11-27 13:30 | T1 脚手架 + 数据/规则 + 单测 | lead | deepseek-v4.1-flash-1017 | max | 成功 | tsc/build 通过；22 测试通过；构建 1.07MB(gzip 300KB) |
+| 2026-11-27 13:40 | Wave 1 标杆件（显卡/主板/机箱） | lead | deepseek-v4.1-flash-1017 | max | 成功 | 程序化几何 + Canvas 贴图；特征 9/10/9 项；186 draw calls / 22k tris |
+| 2026-11-27 14:29 | 画风基准截图 + 文档 | lead | deepseek-v4.1-flash-1017 | max | 待用户确认 | 截图见 docs/shots；60fps 未在真实 GPU 验证 |
+
+## 计划中的子 agent 派工（尚未启动，等 Wave 1 过审）
+
+| 任务 | 模型 | effort | 写域 |
+|---|---|---|---|
+| 数据 + 规则 + 单测 | moonshotai/kimi-k3.1-pro（后备 deepseek-v4.1-flash-free） | max | src/data, src/sim, tests/sim |
+| 工作台特写与交互 | moonshotai/kimi-k3.1-pro | max | src/three |
+| 订单/报价/验收 UI | minimaxai/minimax-m3.1-flash | deep（该模型最高档，无 max） | src/ui |
+| 边界测试/审查 | nvidia/nemotron-3-ultra-550b-a55b | default（thinking always on） | tests |
