@@ -55,6 +55,27 @@ export function rewardFor(milestone: StoryMilestone): { cash: number; reputation
   return { cash: milestone.reward.cash, reputation: milestone.reward.reputation }
 }
 
+
+export interface StageReview {
+  tier: 'survive' | 'known' | 'peak'
+  title: string
+  brief: string
+}
+
+/** 第 30 天之后给一次阶段评价（不是通关，也不是结局；后面继续开） */
+export const STAGE_REVIEW_DAY = 30
+
+export function stageReviewFor(state: { day: number; totalProfit: number; reputation: number }): StageReview | undefined {
+  if (state.day <= STAGE_REVIEW_DAY) return undefined
+  const profit = Math.round(state.totalProfit)
+  if (profit >= 120000 && state.reputation >= 85) {
+    return { tier: 'peak', title: '三十天：人生巅峰的样子', brief: '本地装机圈提起这条街，先说的是你的店名。攒下的不只是钱，是别人愿意排队等你。' }
+  }
+  if (profit >= 60000 && state.reputation >= 65) {
+    return { tier: 'known', title: '三十天：小有名气', brief: '学生和写字楼都认得你了，房租不再是压力，只是每天要处理的事更多。' }
+  }
+  return { tier: 'survive', title: '三十天：稳住了', brief: '没暴富，也没关张。三十天里没欠租没砸招牌，对小店来说这已经是本事。' }
+}
 export interface RivalPressure {
   /** 订单预算系数（1 = 无影响） */
   budgetScale: number

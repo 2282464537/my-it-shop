@@ -64,6 +64,43 @@ export const RIVAL = {
   note: '同一街区、同一批学生客户；不抢你的单，但会把预算往下压。',
 }
 
+
+/** 对手主动事件链（第 8 / 10 / 20 天起各一个，和既有 rival-opens / rival-promo 不重名） */
+export const RIVAL_EVENTS: ShopEvent[] = [
+  {
+    id: 'rival-poach-customers',
+    title: '对手来挖客户',
+    description: '老段在你门口发传单：「同配置再便宜 300」。几个学生站在两家店之间比价。',
+    weight: 9,
+    condition: (c) => c.day >= 8,
+    choices: [
+      { id: 'match-price', label: '跟着降价接单（价格 -5%，多 1 位顾客）', effects: { priceModifier: -0.05, customers: 1 } },
+      { id: 'hold-quality', label: '不降价，靠走线和售后说话（口碑 +1，少 1 位顾客）', effects: { reputation: 1, customers: -1 } },
+    ],
+  },
+  {
+    id: 'rival-buy-parts',
+    title: '对手扫货',
+    description: '老段一次把上游这批 4060 全提走了，明天再要货就要排到下批。',
+    weight: 8,
+    condition: (c) => c.day >= 10,
+    choices: [
+      { id: 'stock-up', label: '先按现价囤两张（花 300，库存 +2）', effects: { cash: -300, stock: 2 } },
+      { id: 'wait-next', label: '等下批，今天少干一小时（价格 -3%）', effects: { hours: -1, priceModifier: -0.03 } },
+    ],
+  },
+  {
+    id: 'rival-second-shop',
+    title: '对手开第二家店',
+    description: '老段在街尾盘下第二间门面，挂出「开业八折」，你店里今天冷清不少。',
+    weight: 6,
+    condition: (c) => c.day >= 20,
+    choices: [
+      { id: 'invest-shop', label: '投钱把店面做亮堂（花 800，多 1 位顾客、口碑 +1）', effects: { cash: -800, customers: 1, reputation: 1 } },
+      { id: 'keep-regulars', label: '守住老客，不打价格战（口碑 +1，价格 -2%）', effects: { reputation: 1, priceModifier: -0.02 } },
+    ],
+  },
+]
 /** 两个负面事件（加进随机事件池；和既有 22 个事件不重名、同样有取舍） */
 export const NEGATIVE_EVENTS: ShopEvent[] = [
   {

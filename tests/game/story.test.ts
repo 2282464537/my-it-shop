@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { NEGATIVE_EVENTS, RIVAL, STORY_MILESTONES } from '../../src/data/story'
+import { NEGATIVE_EVENTS, RIVAL, RIVAL_EVENTS, STORY_MILESTONES } from '../../src/data/story'
 import { SHOP_EVENTS } from '../../src/data/events'
 import { createDayState, dayReducer } from '../../src/game/dayLoop'
 import { fixedCostsFor } from '../../src/game/fixedCosts'
-import { isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure } from '../../src/game/story'
+import { STAGE_REVIEW_DAY, isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure, stageReviewFor } from '../../src/game/story'
 
 describe('主线节点', () => {
   it('只在第 5 / 15 / 30 天出现，其余日子没有节点', () => {
@@ -79,6 +79,68 @@ describe('对手压价', () => {
   })
 })
 
+
+describe('对手主动事件链', () => {
+  const axes = ['cash', 'reputation', 'customers', 'hours', 'stock', 'tipBonus', 'priceModifier'] as const
+
+  it('3 个对手事件全部进池，且按天数逐个解锁', () => {
+    expect(RIVAL_EVENTS.length).toBe(3)
+    const poolIds = new Set(SHOP_EVENTS.map((e) => e.id))
+    for (const e of RIVAL_EVENTS) expect(poolIds.has(e.id)).toBe(true)
+    const at = (day: number, id: string) => {
+      const ev = RIVAL_EVENTS.find((e) => e.id === id)!
+      return ev.condition!({ day, reputation: 60, level: 1, cash: 10000 })
+    }
+    expect(at(7, 'rival-poach-customers')).toBe(false)
+    expect(at(8, 'rival-poach-customers')).toBe(true)
+    expect(at(9, 'rival-buy-parts')).toBe(false)
+    expect(at(10, 'rival-buy-parts')).toBe(true)
+    expect(at(19, 'rival-second-shop')).toBe(false)
+    expect(at(20, 'rival-second-shop')).toBe(true)
+  })
+
+  it('对手事件同样没有全赢选项', () => {
+    for (const event of RIVAL_EVENTS) {
+      expect(event.choices.length).toBeGreaterThanOrEqual(2)
+      for (const a of event.choices) {
+        for (const b of event.choices) {
+          if (a.id === b.id) continue
+          const all = axes.every((axis) => (a.effects[axis] ?? 0) >= (b.effects[axis] ?? 0))
+          const better = axes.some((axis) => (a.effects[axis] ?? 0) > (b.effects[axis] ?? 0))
+          expect(all && better, event.id + ': ' + a.id + ' 全面优于 ' + b.id).toBe(false)
+        }
+      }
+    }
+  })
+})
+
+describe('三十天阶段评价', () => {
+  it('第 30 天及以前没有评价，第 31 天起才有', () => {
+    expect(stageReviewFor({ day: 30, totalProfit: 200000, reputation: 99 })).toBeUndefined()
+    expect(STAGE_REVIEW_DAY).toBe(30)
+    const r = stageReviewFor({ day: 31, totalProfit: 0, reputation: 0 })!
+    expect(r.tier).toBe('survive')
+    expect(r.title).toContain('三十天')
+  })
+
+  it('按累计利润与口碑分三档，边界清楚', () => {
+    const at = (p: number, r: number) => stageReviewFor({ day: 31, totalProfit: p, reputation: r })!.tier
+    expect(at(59999, 100)).toBe('survive')
+    expect(at(60000, 65)).toBe('known')
+    expect(at(60000, 64)).toBe('survive')
+    expect(at(120000, 85)).toBe('peak')
+    expect(at(119999, 100)).toBe('known')
+    expect(at(120000, 84)).toBe('known')
+  })
+
+  it('评价不带关卡/通关字眼（保持连续经营口径）', () => {
+    for (const p of [0, 60000, 120000]) {
+      const r = stageReviewFor({ day: 40, totalProfit: p, reputation: 90 })!
+      expect(r.title + r.brief).not.toContain('通关')
+      expect(r.title + r.brief).not.toContain('关卡')
+    }
+  })
+})
 describe('负面事件', () => {
   const axes = ['cash', 'reputation', 'customers', 'hours', 'stock', 'tipBonus', 'priceModifier'] as const
 
