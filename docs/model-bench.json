@@ -52,5 +52,17 @@
     "smokeTest": "one-line task, 60s timeout",
     "onFailure": "switch model after 2 failures; lead does it after 3",
     "resultFile": "it-shop/docs/model-bench.json"
-  }
+  },
+  "leadRetest": {
+    "mistralai/mistral-large-4-1t-a52b": {
+      "smokeResult": "passed (tool call worked, returned git hash 0bbd6b5)",
+      "latencyS": 780,
+      "note": "远慢于 60s 冒烟预算，reasoning=high 时不可作为交互式子 agent；只适合离线批处理"
+    },
+    "minimaxai/minimax-m3.1-flash": {
+      "smokeResult": "passed (0.6s)",
+      "realTask": "failed (no output) — 交付结算弹层连续 3 次失败，改由主 agent 完成"
+    }
+  },
+  "updatedAt": "2026-11-27T08:06:01.280Z"
 }

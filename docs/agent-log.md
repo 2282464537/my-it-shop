@@ -27,3 +27,4 @@
 | 2026-11-27 15:51 | 交付结算弹层（minimax @ deep） | settlement-ui | minimaxai/minimax-m3.1-flash | deep | 失败（无产出） | 冒烟测试通过但真实任务未产出 → 主 agent 接手 |
 | 2026-11-27 15:52 | 交付结算弹层（主 agent） | lead | deepseek-v4.1-flash-1017 | max | 成功 | SettlementOverlay + ?ui=settlement |
 | 2026-11-27 15:53 | T4 步骤机 + 订单生成器 + 存档 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 53 测试全绿；?ui=assembly |
+| 2026-11-27 16:04 | mistral 冒烟测试返回 | smoke-mistral | mistralai/mistral-large-4-1t-a52b | high | 通过但极慢 | 工具可用，耗时约 13 分钟，超出 60s 冒烟预算；标记为“仅批处理” |
