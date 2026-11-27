@@ -3,6 +3,7 @@ import type { EventEffects, ShopEvent } from '../data/events'
 import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
 import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
+import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -69,8 +70,12 @@ export interface DayState {
   lowRepStreak: number
   /** 今日固定成本明细（日报展示） */
   lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
-  /** 库存件数（买的配件压现金） */
+  /** 库存件数（买的配件压现金；开局自带件不计占用，采购才计） */
   stockUnits: number
+  /** SKU 级库存：skuId → 件数（开局自带一批常用件） */
+  inventory: StockMap
+  /** 在途补货：到 arriveDay 自动入库 */
+  inbound: InboundShipment[]
   stats: DayStats
 }
 
@@ -81,8 +86,9 @@ export type DayAction =
   | { type: 'ACCEPT_ORDER'; quote: number; grade?: ScreenGrade }
   | { type: 'REJECT_ORDER' }
   | { type: 'FINISH_BUILD' }
-  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number }
+  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number; buildSkus?: string[] }
   | { type: 'BUY_STOCK'; units: number; unitCost: number }
+  | { type: 'BUY_SKU'; skuId: string; units: number; expedite?: boolean }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'START_SHOPPING' }
@@ -97,6 +103,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
+    inventory: createStartingStock(), inbound: [],
     stats: { ...emptyStats },
   }
 }
@@ -157,7 +164,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
   switch (action.type) {
     case 'START_DAY': {
       const day = action.day ?? state.day
-      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], day)
+      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -189,11 +197,23 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'FINISH_BUILD':
       return state.phase === 'Workbench' ? { ...state, phase: 'Delivery' } : state
     case 'DELIVER': {
+      // 从库存出件：扣库存，并把已付过的采购款从这次现金支出里冲掉（配件不重复计成本）
+      const inventory = { ...(state.inventory ?? {}) }
+      let stockUnits = state.stockUnits ?? 0
+      let partsCredit = 0
+      for (const skuId of action.buildSkus ?? []) {
+        if ((inventory[skuId] ?? 0) > 0) {
+          inventory[skuId] = (inventory[skuId] ?? 0) - 1
+          stockUnits = Math.max(0, stockUnits - 1)
+          partsCredit += partById(skuId)?.price ?? 0
+        }
+      }
+      const netCost = Math.max(0, action.cost - partsCredit)
       const stats: DayStats = {
         income: state.stats.income + action.income,
-        cost: state.stats.cost + action.cost,
+        cost: state.stats.cost + netCost,
         tips: state.stats.tips + action.tip,
-        profit: state.stats.profit + (action.income + action.tip - action.cost),
+        profit: state.stats.profit + (action.income + action.tip - netCost),
         served: state.stats.served + (action.success ? 1 : 0),
         failed: state.stats.failed + (action.success ? 0 : 1),
       }
@@ -210,9 +230,9 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
             loss: Math.max(0, action.cost - action.income),
           }))
       return {
-        ...state, stats, reputation, flops,
-        totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - action.cost),
-        cash: state.cash + action.income + action.tip - action.cost,
+        ...state, stats, reputation, flops, inventory, stockUnits,
+        totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - netCost),
+        cash: state.cash + action.income + action.tip - netCost,
         phase: 'OrderSettlement',
         history: [entry, ...state.history].slice(0, 10),
       }
@@ -237,6 +257,21 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (action.units <= 0 || state.cash < total) return state
       return { ...state, cash: state.cash - total, stockUnits: (state.stockUnits ?? 0) + action.units }
     }
+    case 'BUY_SKU': {
+      const part = partById(action.skuId)
+      if (!part || action.units <= 0) return state
+      const expedited = !!action.expedite && canExpedite(part.category)
+      const total = purchaseUnitPrice(part, expedited) * action.units
+      if (state.cash < total) return state
+      const arriveDay = state.day + leadTimeDays(part.category, expedited)
+      return {
+        ...state,
+        cash: state.cash - total,
+        // 在途：到货前不能装机；货架占用从下单这天开始算
+        inbound: addShipment(state.inbound ?? [], { skuId: action.skuId, units: action.units, arriveDay, expedited }),
+        stockUnits: (state.stockUnits ?? 0) + action.units,
+      }
+    }
     case 'CLOSE_SHOP':
       return settleFixedCosts({ ...state, phase: 'DayEndReport' })
     case 'START_SHOPPING':
@@ -244,8 +279,11 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'END_SHOPPING':
       return { ...state, phase: 'NextDay' }
     case 'NEXT_DAY': {
+      const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
       return {
         ...state,
+        inventory: arrivals.stock,
+        inbound: arrivals.inbound,
         day: state.day + 1,
         phase: 'DayStart',
         hour: OPEN_HOUR,
