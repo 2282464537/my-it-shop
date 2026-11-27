@@ -1,0 +1,19 @@
+.panel { width: 560px; padding: 18px; border-radius: 14px; background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(12px); }
+.head { display: flex; justify-content: space-between; align-items: flex-start; }
+.head h2 { margin: 0; font-size: 18px; }
+.sub { margin: 4px 0 0; font-size: 11px; color: var(--text-dim); }
+.profit { color: #9fd3a6; font-size: 28px; }
+.loss { color: #d98282; font-size: 28px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.grid div { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-dim); }
+.grid b { color: #eadcc7; font-size: 14px; font-weight: 500; }
+.block h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.14em; color: var(--text-dim); font-weight: 500; }
+.block ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.block li { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; color: rgba(241, 233, 221, 0.75); }
+.block b { color: #eadcc7; font-weight: 500; }
+.block em { font-style: normal; color: var(--text-dim); }
+.review { margin: 0; padding: 10px 12px; border-left: 2px solid rgba(177, 143, 99, 0.6); background: rgba(177, 143, 99, 0.06); font-size: 12px; }
+.next { margin: 0; font-size: 11px; color: #e7b46a; }
+.primary { padding: 10px; border-radius: 8px; border: 1px solid rgba(159, 211, 166, 0.3); background: rgba(159, 211, 166, 0.16); color: #d9f0dc; font-size: 12px; cursor: pointer; }
+.paid { color: #9fd3a6; }
+.failed { color: #d98282; }

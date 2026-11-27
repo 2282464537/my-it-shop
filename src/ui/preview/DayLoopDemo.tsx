@@ -6,6 +6,15 @@ import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
 import { SettlementOverlay } from '../panels/SettlementOverlay'
+import { ReportScreen } from '../game/ReportScreen'
+import { ShopScreen } from '../game/ShopScreen'
+
+const SHOP_ITEMS = [
+  { id: 'bench', name: '工作台升级', desc: '装配时间 -10%，容错更高', price: 800 },
+  { id: 'tools', name: '工具套装', desc: '解锁精密螺丝刀与吸盘', price: 1200 },
+  { id: 'shelf', name: '货架扩容', desc: '库存上限 +4', price: 600 },
+  { id: 'stock', name: '备件库存', desc: '常用配件补货，交期 -1 天', price: 500 },
+]
 import { CPUS, GPUS, MEMS, MOTHERBOARDS, SSDS } from '../../data/parts'
 import { estimatePerf } from '../../sim/perf'
 import { evaluateAcceptance } from '../../sim/acceptance'
@@ -138,26 +147,31 @@ export function DayLoopDemo() {
       }
       case 'DayEndReport':
         return (
-          <div className={styles.card}>
-            <h2>第 {state.day} 天 · 打烊日报</h2>
-            <ul className={styles.report}>
-              <li><span>成交</span><b>{state.stats.served} 单</b></li>
-              <li><span>翻车</span><b>{state.stats.failed} 单</b></li>
-              <li><span>营收</span><b>¥{state.stats.income}</b></li>
-              <li><span>成本</span><b>¥{state.stats.cost}</b></li>
-              <li><span>利润</span><b>¥{state.stats.profit}</b></li>
-              <li><span>口碑</span><b>{state.reputation}</b></li>
-            </ul>
-            <button className={styles.primary} onClick={() => dispatch({ type: 'END_SHOPPING' })}>进入采购</button>
-          </div>
+          <ReportScreen
+            day={state.day}
+            income={state.stats.income}
+            cost={state.stats.cost}
+            tips={state.stats.tips}
+            profit={state.stats.profit}
+            reputationBefore={state.reputation - (state.stats.served * 2 - state.stats.failed * 4)}
+            reputationAfter={state.reputation}
+            served={state.stats.served}
+            failed={state.stats.failed}
+            events={state.events.map((e) => ({ title: e.title, choice: '已处理', effect: '见当日经营' }))}
+            review={state.stats.profit >= 0 ? '今天整体不错，客人反馈稳定。' : '今天亏了，明天注意报价与成本。'}
+            recentOrders={state.history}
+            nextPreview={'第 ' + (state.day + 1) + ' 天：可能有新事件，记得补库存。'}
+            onShop={() => dispatch({ type: 'END_SHOPPING' })}
+          />
         )
       case 'ShopPhase':
         return (
-          <div className={styles.card}>
-            <h2>采购与升级</h2>
-            <p>这里接库存、工具、店铺升级（下一段实现）。</p>
-            <button className={styles.primary} onClick={() => dispatch({ type: 'NEXT_DAY' })}>收工，进入下一天</button>
-          </div>
+          <ShopScreen
+            cash={state.cash}
+            items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
+            onBuy={(id, price) => dispatch({ type: 'BUY', id, cost: price })}
+            onNextDay={() => dispatch({ type: 'NEXT_DAY' })}
+          />
         )
       default:
         return null

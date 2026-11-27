@@ -50,6 +50,8 @@ export interface DayState {
   priceModifier: number
   tipBonus: number
   stock: number
+  purchases: string[]
+  history: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
   stats: DayStats
 }
 
@@ -65,13 +67,14 @@ export type DayAction =
   | { type: 'CLOSE_SHOP' }
   | { type: 'END_SHOPPING' }
   | { type: 'NEXT_DAY' }
+  | { type: 'BUY'; id: string; cost: number }
 
 const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0, failed: 0 }
 
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
-    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0,
+    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [],
     stats: { ...emptyStats },
   }
 }
@@ -139,10 +142,12 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         failed: state.stats.failed + (action.success ? 0 : 1),
       }
       const reputation = Math.max(0, Math.min(100, state.reputation + (action.success ? 2 : -4)))
+      const entry = { id: 'h' + state.history.length, customer: state.current?.customer.name ?? '顾客', amount: action.income, status: (action.success ? 'paid' : 'failed') as 'paid' | 'failed' }
       return {
         ...state, stats, reputation,
         cash: state.cash + action.income + action.tip - action.cost,
         phase: 'OrderSettlement',
+        history: [entry, ...state.history].slice(0, 10),
       }
     }
     case 'SETTLE_DONE': {
@@ -151,6 +156,10 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const queue = state.queue.filter((c) => c.id !== served)
       const next = queue.length > 0 && state.clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
       return { ...state, queue, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), clock: Math.min(CLOSE_MINUTES, state.clock + 60), phase: next }
+    }
+    case 'BUY': {
+      if (state.cash < action.cost) return state
+      return { ...state, cash: state.cash - action.cost, purchases: [...state.purchases, action.id] }
     }
     case 'CLOSE_SHOP':
       return { ...state, phase: 'DayEndReport' }
