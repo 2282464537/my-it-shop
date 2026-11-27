@@ -109,7 +109,12 @@ describe('3 天平衡模拟（PC + 手机各 2 单）', () => {
   })
 
   it('每个随机事件都没有“全赢”选项（无单一必胜策略）', () => {
-    const axes = ['cash', 'reputation', 'customers', 'hours', 'stock', 'tipBonus', 'priceModifier'] as const
+    // 价值轴：最后一条 recycle 把「收到一台二手机」也算成资产（否则「花钱收货」会被误判成严格劣势）
+    const axes = ['cash', 'reputation', 'customers', 'hours', 'stock', 'tipBonus', 'priceModifier', 'recycle'] as const
+    const valueOf = (effects: unknown, axis: string): number => {
+      const e = effects as { usedListing?: string } & Record<string, number | undefined>
+      return axis === 'recycle' ? (e.usedListing ? 1 : 0) : Number(e[axis] ?? 0)
+    }
     for (const event of SHOP_EVENTS) {
       expect(event.choices.length).toBeGreaterThanOrEqual(2)
       for (let i = 0; i < event.choices.length; i++) {
@@ -117,8 +122,8 @@ describe('3 天平衡模拟（PC + 手机各 2 单）', () => {
           if (i === j) continue
           const a = event.choices[i].effects
           const b = event.choices[j].effects
-          const geAll = axes.every((axis) => (a[axis] ?? 0) >= (b[axis] ?? 0))
-          const gtOne = axes.some((axis) => (a[axis] ?? 0) > (b[axis] ?? 0))
+          const geAll = axes.every((axis) => valueOf(a, axis) >= valueOf(b, axis))
+          const gtOne = axes.some((axis) => valueOf(a, axis) > valueOf(b, axis))
           expect(geAll && gtOne, event.id + ': ' + event.choices[i].id + ' 全面优于 ' + event.choices[j].id).toBe(false)
         }
       }

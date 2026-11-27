@@ -2,6 +2,8 @@ import { NEGATIVE_EVENTS } from './story'
 
 export interface EventEffects {
   stock?: number
+  /** 事件直接收进来的二手机器（写回收货架，不走现金采购） */
+  usedListing?: string
   cash?: number
   reputation?: number
   priceModifier?: number
@@ -105,7 +107,7 @@ const CORE_EVENTS: ShopEvent[] = [
     id: 'used-deal', title: '二手捡漏', description: '二手市场有人出一张成色不错的显卡，价格明显低于行情。',
     weight: 8,
     choices: [
-      { id: 'buy', label: '收下（现金−450，库存+1，可翻新转卖）', effects: { cash: -450, stock: 1 } },
+      { id: 'buy', label: '收下这台 3060（现金−450，进回收货架，可翻新转卖）', effects: { cash: -450, usedListing: 'used-gpu-3060' } },
       { id: 'pass', label: '不碰，怕有暗病', effects: {} },
     ],
   },

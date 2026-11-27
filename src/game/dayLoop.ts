@@ -138,6 +138,10 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
     priceModifier: s.priceModifier + (effects.priceModifier ?? 0),
     tipBonus: s.tipBonus + (effects.tipBonus ?? 0),
     stock: s.stock + (effects.stock ?? 0),
+    // 事件收进来的旧机器直接上回收货架（不带采购款，现金已由 effects.cash 扣）
+    recycleStock: effects.usedListing && listingById(effects.usedListing)
+      ? [...(s.recycleStock ?? []), buyUsed(listingById(effects.usedListing)!, s.day, (s.recycleStock ?? []).length)]
+      : (s.recycleStock ?? []),
     hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
     clock: Math.min(CLOSE_MINUTES, Math.max(OPEN_MINUTES, s.clock + (effects.hours ?? 0) * 60)),
   }

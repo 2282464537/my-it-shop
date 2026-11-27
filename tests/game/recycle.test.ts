@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDayState, dayReducer } from '../../src/game/dayLoop'
+import { SHOP_EVENTS } from '../../src/data/events'
 import {
   DAILY_VALUE_LOSS_RATE,
   RECYCLE_MARKET,
@@ -98,6 +99,21 @@ describe('回收接进日循环', () => {
     expect(fixed.cash).toBe(s1.cash - cost)
     const again = dayReducer(fixed, { type: 'REFURBISH', unitId: unit.id })
     expect(again.cash).toBe(fixed.cash)
+  })
+
+  it('事件「二手捡漏」收货直接上货架，不走采购价', () => {
+    const s0 = createDayState(4, 6000, 50, 1)
+    const event = SHOP_EVENTS.find((x) => x.id === 'used-deal')!
+    const choice = event.choices.find((c) => c.id === 'buy')!
+    const s1 = dayReducer({ ...s0, phase: 'RandomEvent', events: [event] }, { type: 'RESOLVE_EVENT', choiceId: choice.id })
+    expect(s1.recycleStock.length).toBe(1)
+    expect(s1.recycleStock[0].currentValue).toBe(1400)
+    expect(s1.recycleStock[0].condition).toBe(60)
+    // 现金只按事件写的 -450 扣，不额外出采购款
+    expect(s1.cash).toBe(s0.cash - 450)
+    // 通用 stock 计数不再变化（那条路留给「囤货」类事件）
+    expect(s1.stockUnits).toBe(s0.stockUnits)
+    expect(s1.stock).toBe(s0.stock)
   })
 
   it('跨天压货：过一天货架市值自动贬值', () => {
