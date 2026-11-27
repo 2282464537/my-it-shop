@@ -1,0 +1,25 @@
+.wrap { position: fixed; inset: 0; display: grid; place-items: center; background: #15181a; overflow: auto; }
+.panel { width: min(1240px, calc(100vw - 32px)); padding: 18px; border-radius: 14px; background: rgba(22,25,26,0.96); border: 1px solid rgba(255,235,205,0.14); color: var(--text); display: flex; flex-direction: column; gap: 12px; }
+.head h2 { margin: 0; font-size: 17px; }
+.sub { margin: 4px 0 0; font-size: 12px; color: var(--text-dim); }
+.chart { width: 100%; height: auto; background: rgba(255,235,205,0.02); border-radius: 10px; }
+.grid { stroke: rgba(255,235,205,0.08); stroke-width: 1; }
+.zero { stroke: rgba(255,235,205,0.28); stroke-width: 1; stroke-dasharray: 4 4; }
+.axis { fill: rgba(241,233,221,0.55); font-size: 11px; }
+.medianLine { fill: none; stroke: #9fd3a6; stroke-width: 2.5; }
+.p10Line { fill: none; stroke: #e7b46a; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.worstLine { fill: none; stroke: #d98282; stroke-width: 1.4; stroke-dasharray: 2 4; }
+.dot { fill: #9fd3a6; }
+.marker { stroke: rgba(231,180,106,0.5); stroke-width: 1; stroke-dasharray: 3 5; }
+.markerText { fill: #e7b46a; font-size: 11px; }
+.legend { display: flex; gap: 18px; font-size: 11px; color: var(--text-dim); }
+.legend i { display: inline-block; width: 18px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.lgMedian { background: #9fd3a6; }
+.lgP10 { background: #e7b46a; }
+.lgWorst { background: #d98282; }
+.table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.table th { text-align: right; padding: 6px 8px; color: var(--text-dim); font-weight: 500; border-bottom: 1px solid var(--line); }
+.table td { text-align: right; padding: 5px 8px; border-bottom: 1px solid rgba(255,235,205,0.06); }
+.table th:first-child, .table td:first-child { text-align: left; }
+.pos { color: #9fd3a6; }
+.neg { color: #d98282; }

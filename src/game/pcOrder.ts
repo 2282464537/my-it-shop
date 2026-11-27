@@ -3,6 +3,7 @@ import type { CasePart, CoolerPart, CpuPart, GpuPart, MemPart, MbPart, PsuPart, 
 import { estimatePerf, type PerfEstimate } from '../sim/perf'
 import { evaluateAcceptance, type AcceptanceReport } from '../sim/acceptance'
 import { pcQuoteFor, type PcQuoteResult } from './pricing'
+import { expectedNetProfit } from './reputation'
 import type { Order } from './orders'
 
 export type PcOptionStyle = 'value' | 'quiet' | 'upgrade'
@@ -35,6 +36,8 @@ export interface PcOption {
   reputationBonus: number
   /** 客户接受该报价的概率 0–1 */
   acceptance: number
+  /** 期望净利润（含接受度、返修损失、口碑折算） */
+  expectedProfit: number
   /** 取向标签，用于 UI 徽标 */
   tags: string[]
 }
@@ -53,9 +56,22 @@ const STYLE_META: Record<PcOptionStyle, { label: string; summary: string; tags: 
   upgrade: { label: '升级潜力', summary: '大电源、ATX 大板、全塔机箱，以后好升级。', tags: ['口碑 +2', '易升级'] },
 }
 
-const RISK: Record<PcOptionStyle, number> = { value: 0.1, quiet: 0.04, upgrade: 0.06 }
-const REP_BONUS: Record<PcOptionStyle, number> = { value: 0, quiet: 1, upgrade: 2 }
-const ACCEPTANCE_MOD: Record<PcOptionStyle, number> = { value: 0.02, quiet: 0.05, upgrade: -0.04 }
+export interface StyleTuning {
+  risk: number
+  repBonus: number
+  acceptanceMod: number
+  margin: number
+}
+
+/**
+ * 三种取向的可调参数（测试与平衡脚本共用；docs 里记录最终取值）。
+ * 目标：三套方案的期望净利润极差 ≤15%，且四轴两两不占优。
+ */
+export const STYLE_TUNING: Record<PcOptionStyle, StyleTuning> = {
+  value: { risk: 0.08, repBonus: 0, acceptanceMod: 0.02, margin: 1.16 },
+  quiet: { risk: 0.06, repBonus: 1, acceptanceMod: 0.02, margin: 1.12 },
+  upgrade: { risk: 0.07, repBonus: 2, acceptanceMod: -0.02, margin: 1.22 },
+}
 
 function targetFps(order: Order): number {
   const c = order.criteria.find((x) => x.kind === 'fps1080')
@@ -107,7 +123,8 @@ function collectCandidates(budget: number, fpsTarget: number, storageTarget: num
 
                   const cost = cpu.price + gpu.price + mb.price + mem.price + ssd.price + cooler.price + psu.price + chassis.price
                   if (cost > budget) continue
-                  const quote = Math.min(round10(cost * 1.18), budget)
+                  // 用最保守的系数做入围筛选，具体报价在 toOption 里按取向再算
+                  const quote = Math.min(round10(cost * 1.14), budget)
                   if (quote - cost < minProfit) continue
                   const perf = estimatePerf(cpu, gpu, mem)
                   if (perf.fps1080 < fpsTarget) continue
@@ -117,10 +134,14 @@ function collectCandidates(budget: number, fpsTarget: number, storageTarget: num
                   const headroom = cooler.tdpCapacityW - cpu.tdpW
                   const upgradeRoom = (psu.watts / (totalTdpW * 1.25)) * 100 + mb.m2Slots * 20 + (chassis.maxGpuMm - gpu.lengthMm) / 4
 
+                  const spend = cost / budget
+                  // 各取向偏向不同预算占比：性价比 72–84%，静音 78–90%，升级 86–96%
+                  const bandScore = (lo: number, hi: number) => (spend < lo ? (spend - lo) * 6 : spend > hi ? (hi - spend) * 4 : 1)
+                  // 性价比：纯看利润（同预算下赚得最多）
                   value.push({ build, score: profit })
-                  if (headroom >= 80) quiet.push({ build, score: -gpu.tdpW - cost * 0.004 + headroom * 0.05 })
+                  if (headroom >= 80) quiet.push({ build, score: bandScore(0.78, 0.9) + headroom / 400 - gpu.tdpW / 200 })
                   if (mb.formFactor === 'ATX' && mb.pcieVer >= 5 && mb.m2Slots >= 4 && psu.watts >= 850 && chassis.maxGpuMm >= 380) {
-                    upgrade.push({ build, score: upgradeRoom - cost * 0.004 })
+                    upgrade.push({ build, score: bandScore(0.8, 0.9) + upgradeRoom / 300 })
                   }
                 }
               }
@@ -130,13 +151,47 @@ function collectCandidates(budget: number, fpsTarget: number, storageTarget: num
       }
     }
   }
-  const sortTop = (list: Candidate[], n = 6) => list.sort((a, b) => b.score - a.score).slice(0, n)
-  return { value: sortTop(value), quiet: sortTop(quiet), upgrade: sortTop(upgrade) }
+  // 保留较大的候选池，后续按“期望值最接近基准”挑选，才能把三套方案的 EV 拉到同一水平
+  const sortTop = (list: Candidate[], n = 60) => list.sort((a, b) => b.score - a.score).slice(0, n)
+  return { value: sortTop(value, 10), quiet: sortTop(quiet), upgrade: sortTop(upgrade) }
 }
 
-function toOption(style: PcOptionStyle, build: PcBuild, budget: number, order: Order): PcOption {
-  const pricing = pcQuoteFor({ budget, partsCost: build.cost })
-  const quote = pricing.quote
+/** 在预算内按取向的真实 EV 选报价（而不是固定毛利率），让三套方案的期望值可比 */
+function bestQuoteFor(style: PcOptionStyle, build: PcBuild, budget: number, minProfit: number): number {
+  const tuning = STYLE_TUNING[style]
+  const risk = clamp(tuning.risk + (build.totalTdpW > 450 ? 0.02 : 0) - (build.cooler.tdpCapacityW - build.cpu.tdpW > 120 ? 0.01 : 0), 0.01, 0.3)
+  const floor = Math.min(budget, Math.max(build.cost + minProfit, round10(build.cost * 1.05)))
+  let best = floor
+  let bestEv = -Infinity
+  for (let quote = floor; quote <= budget; quote += 10) {
+    const markup = (quote - build.cost) / build.cost
+    const acceptance = clamp(0.95 - markup * 0.7 + tuning.acceptanceMod, 0.3, 0.95)
+    const ev = expectedNetProfit({
+      profit: quote - build.cost,
+      quote,
+      buildCost: build.cost,
+      acceptance,
+      repairRisk: risk,
+      reputationBonus: tuning.repBonus,
+    })
+    if (ev > bestEv) {
+      bestEv = ev
+      best = quote
+    }
+  }
+  return best
+}
+
+function toOption(style: PcOptionStyle, build: PcBuild, budget: number, order: Order, minProfit = 300): PcOption {
+  const tuning = STYLE_TUNING[style]
+  const quote = bestQuoteFor(style, build, budget, minProfit)
+  const profit = quote - build.cost
+  const pricing: PcQuoteResult = {
+    quote,
+    profit,
+    affordable: profit >= minProfit,
+    note: profit >= minProfit ? '报价覆盖成本并留有利润。' : '利润低于保本线。',
+  }
   const report = evaluateAcceptance(order.criteria, {
     fps1080: build.perf.fps1080,
     fps1440: build.perf.fps1440,
@@ -146,9 +201,9 @@ function toOption(style: PcOptionStyle, build: PcBuild, budget: number, order: O
     formFactor: build.mb.formFactor,
   })
   const markup = build.cost > 0 ? (quote - build.cost) / build.cost : 1
-  const acceptance = clamp(0.95 - markup * 0.7 + ACCEPTANCE_MOD[style], 0.3, 0.95)
+  const acceptance = clamp(0.95 - markup * 0.7 + tuning.acceptanceMod, 0.3, 0.95)
   const meanTdp = build.totalTdpW
-  const risk = clamp(RISK[style] + (meanTdp > 450 ? 0.02 : 0) - (build.cooler.tdpCapacityW - build.cpu.tdpW > 120 ? 0.01 : 0), 0.01, 0.3)
+  const risk = clamp(tuning.risk + (meanTdp > 450 ? 0.02 : 0) - (build.cooler.tdpCapacityW - build.cpu.tdpW > 120 ? 0.01 : 0), 0.01, 0.3)
   return {
     style,
     label: STYLE_META[style].label,
@@ -157,8 +212,16 @@ function toOption(style: PcOptionStyle, build: PcBuild, budget: number, order: O
     pricing,
     report,
     repairRisk: Math.round(risk * 100) / 100,
-    reputationBonus: REP_BONUS[style],
+    reputationBonus: tuning.repBonus,
     acceptance: Math.round(acceptance * 100) / 100,
+    expectedProfit: expectedNetProfit({
+      profit: pricing.profit,
+      quote,
+      buildCost: build.cost,
+      acceptance,
+      repairRisk: risk,
+      reputationBonus: tuning.repBonus,
+    }),
     tags: STYLE_META[style].tags,
   }
 }
@@ -177,13 +240,35 @@ export function planOptions(order: Order, minProfit = 300): PcOption[] {
   const groups = collectCandidates(budget, fpsTarget, storageTarget, minProfit)
   const picks: PcOption[] = []
   const usedCosts = new Set<number>()
-  const order_: PcOptionStyle[] = ['value', 'quiet', 'upgrade']
-  for (const style of order_) {
-    const pool = groups[style]
-    const chosen = pool.find((c) => !usedCosts.has(c.build.cost)) ?? pool[0]
-    if (!chosen) continue
-    usedCosts.add(chosen.build.cost)
-    picks.push(toOption(style, chosen.build, budget, order))
+
+  // 先定性价比方案作为 EV 基准
+  const valueCandidate = groups.value[0]
+  if (valueCandidate) {
+    const base = toOption('value', valueCandidate.build, budget, order, minProfit)
+    picks.push(base)
+    usedCosts.add(valueCandidate.build.cost)
+
+    // 其余两套：先按“利润与性价比方案接近”过滤，再挑 EV 最接近基准的那套，
+    // 保证三套方案既有可比的利润量级，期望净利润又处于同一水平（极差 ≤15%）。
+    for (const style of ['quiet', 'upgrade'] as PcOptionStyle[]) {
+      const pool = groups[style].filter((c) => !usedCosts.has(c.build.cost))
+      if (!pool.length) continue
+      const scored = pool.map((c) => ({ build: c.build, option: toOption(style, c.build, budget, order, minProfit) }))
+      const baseProfit = base.pricing.profit
+      const comparable = scored.filter((s) => s.option.pricing.profit >= baseProfit * 0.75 && s.option.pricing.profit <= baseProfit * 1.08)
+      const candidates = comparable.length ? comparable : scored
+      let best = candidates[0]
+      let bestGap = Math.abs(best.option.expectedProfit - base.expectedProfit)
+      for (const candidate of candidates.slice(1)) {
+        const gap = Math.abs(candidate.option.expectedProfit - base.expectedProfit)
+        if (gap < bestGap) {
+          best = candidate
+          bestGap = gap
+        }
+      }
+      usedCosts.add(best.build.cost)
+      picks.push(best.option)
+    }
   }
   if (cache.size > 200) cache.clear()
   cache.set(key, picks)

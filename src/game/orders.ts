@@ -2,6 +2,7 @@ import type { CpuPart, GpuPart, MemPart, PsuPart, CasePart, CoolerPart, MbPart, 
 import type { AcceptanceCriterion } from '../sim/acceptance'
 import { PHONE_MODELS, REPAIR_FAULTS, type RepairOrderInfo, type ScreenGrade } from './phoneRepair'
 import { dayProfile, isKindUnlocked } from './difficulty'
+import { isTeachingDay } from './fixedCosts'
 
 export type OrderKind = 'office' | 'gaming' | 'stream' | 'workstation' | 'repair'
 export type CustomerType = 'student' | 'regular' | 'urgent' | 'weird' | 'enterprise'
@@ -92,7 +93,9 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalP
     const repairCost = PHONE_MODELS[0].screenPrices[repairGrade]
     const baseBudget =
       kind === 'office' ? 4500 : kind === 'gaming' ? 8000 : kind === 'stream' ? 11000 : kind === 'workstation' ? 16000 : Math.round((repairCost * 1.55 + 120) / 10) * 10
-    const budget = Math.round((baseBudget * repFactor * (0.9 + rnd() * 0.25)) / 10) * 10
+    // 教学日：预算上浮，保证第一天的单都能赚钱（不出负利润单）
+    const jitter = isTeachingDay(day) ? 1.12 + rnd() * 0.08 : 0.9 + rnd() * 0.25
+    const budget = Math.round((baseBudget * repFactor * jitter) / 10) * 10
     const urgent = c.type === 'urgent' || rnd() < profile.urgentChance
     const deadlineDays = urgent ? 1 : 2 + Math.floor(rnd() * 3)
     const baseFps = kind === 'gaming' ? 100 : kind === 'stream' ? 80 : kind === 'workstation' ? 60 : 0

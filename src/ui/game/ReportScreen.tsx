@@ -24,6 +24,8 @@ export interface ReportScreenProps {
   costs?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
   /** 昨日欠款提示 */
   arrears?: number
+  /** 教学日标注（第 1 天房租减半） */
+  teachingDay?: boolean
   onShop: () => void
 }
 
@@ -33,7 +35,7 @@ export function ReportScreen(p: ReportScreenProps) {
     <section className={styles.panel} aria-label="打烊日报" data-tutorial="DayEndReport">
       <header className={styles.head}>
         <div>
-          <h2>第 {p.day} 天 · 打烊日报</h2>
+          <h2>第 {p.day} 天 · 打烊日报{p.teachingDay ? '（教学日）' : ''}</h2>
           <p className={styles.sub}>{p.served} 单成交 · {p.failed} 单翻车</p>
         </div>
         <strong className={p.profit >= 0 ? styles.profit : styles.loss}>{p.profit >= 0 ? '+' : '-'}¥{Math.abs(p.profit)}</strong>

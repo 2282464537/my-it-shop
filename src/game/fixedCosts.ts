@@ -11,6 +11,9 @@ export interface FixedCostBreakdown {
 
 export const RENT_BUMP_DAY = 6
 export const RENT_BUMP = 420
+/** 教学日（第 1 天）房租折扣 */
+export const TEACHING_DAY = 1
+export const TEACHING_DAY_RENT_RATE = 0.5
 
 /**
  * 每日固定成本：
@@ -20,8 +23,9 @@ export const RENT_BUMP = 420
  */
 export function fixedCostsFor(day: number, level = 1): FixedCostBreakdown {
   const rentBump = day >= RENT_BUMP_DAY ? RENT_BUMP : 0
-  // 新店租金优惠：第 1 天 620，第 5 天涨到 780，第 6 天起商圈涨租
-  const baseRent = 620 + Math.min(160, Math.max(0, day - 1) * 40)
+  // 新店租金优惠：第 1 天教学日房租减半，第 2–5 天 620→780，第 6 天起商圈涨租
+  const rampRent = 620 + Math.min(160, Math.max(0, day - 1) * 40)
+  const baseRent = day === 1 ? Math.round(rampRent * TEACHING_DAY_RENT_RATE) : rampRent
   const rent = baseRent + rentBump
   const utilities = 180 + Math.min(200, Math.max(0, day - 1) * 16) + (level - 1) * 20
   const depreciation = 50 + (level - 1) * 40
@@ -61,6 +65,10 @@ export function payFixedCosts(cash: number, due: number): PayResult {
     reputationDelta: -1,
     note: '现金不足，欠款 ¥' + Math.round(due - cash) + ' 记到明天，口碑 -1。',
   }
+}
+
+export function isTeachingDay(day: number): boolean {
+  return day === TEACHING_DAY
 }
 
 /** 口碑档位：成功按验收分拿 +1/+2，失败按严重度 -3/-5 */

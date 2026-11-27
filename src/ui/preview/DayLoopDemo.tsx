@@ -5,7 +5,7 @@ import { createDayState, dayReducer, type DayState } from '../../game/dayLoop'
 import { generateOrders, type Order } from '../../game/orders'
 import { describeBuild, planOptions, type PcOption } from '../../game/pcOrder'
 import { fulfillPcOption } from '../../game/fulfill'
-import { fixedCostsFor } from '../../game/fixedCosts'
+import { fixedCostsFor, isTeachingDay } from '../../game/fixedCosts'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
@@ -87,6 +87,27 @@ export function DayLoopDemo() {
         suggested: { cpuScore: 75, gpuScore: 80, storageGb: 1000 },
       }
       return { ...base, day: 6, phase: 'OrderQuote', clock: 11 * 60, hour: 11, queue: [qo.customer], queueOrders: [qo], current: { customer: qo.customer, order: qo } }
+    }
+    if (presetStep === 'teaching') {
+      const stats = { income: 2438, cost: 1498, tips: 96, profit: 940, served: 2, failed: 0 }
+      return {
+        ...base,
+        day: 1,
+        phase: 'DayEndReport',
+        clock: 17 * 60,
+        hour: 17,
+        cash: 12940,
+        stats,
+        reputation: 53,
+        totalProfit: 940,
+        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
+        arrears: 0,
+        events: rollEvents({ day: 1, reputation: 50, level: 1, cash: 12000 }, 1 * 977 + 13),
+        history: [
+          { id: 'h0', customer: '王姐', amount: 1778, status: 'paid' },
+          { id: 'h1', customer: '小林同学', amount: 660, status: 'paid' },
+        ],
+      }
     }
     if (presetStep === 'costs') {
       const stats = { income: 15120, cost: 12011, tips: 340, profit: 1549, served: 3, failed: 0 }
@@ -270,6 +291,9 @@ export function DayLoopDemo() {
             {(state.arrears ?? 0) > 0 && (
               <p className={styles.warnLine}>昨天现金不够，还欠 ¥{state.arrears}，今天打烊会先扣这笔。</p>
             )}
+            {isTeachingDay(state.phase === 'NextDay' ? state.day + 1 : state.day) && (
+              <p className={styles.okLineP}>教学日：房租减半，订单已按“能赚钱”生成，放心练手。</p>
+            )}
             <p className={styles.hintLine}>库存 {state.stockUnits ?? 0} 件 · 累计利润 ¥{Math.round(state.totalProfit ?? 0)}</p>
             <button className={styles.primary} onClick={state.phase === 'NextDay' ? nextDay : openShop}>开门营业</button>
           </div>
@@ -349,6 +373,7 @@ export function DayLoopDemo() {
                     <em>返修 {Math.round(o.repairRisk * 100)}%</em>
                     <em>接受度 {Math.round(o.acceptance * 100)}%</em>
                     {o.reputationBonus > 0 && <em className={styles.okText}>口碑 +{o.reputationBonus}</em>}
+                    <em className={styles.evText}>期望净利 ¥{o.expectedProfit}</em>
                   </span>
                   <span className={styles.optionTags}>{o.tags.join(' · ')}</span>
                 </button>
@@ -499,6 +524,7 @@ export function DayLoopDemo() {
             nextPreview={'第 ' + (state.day + 1) + ' 天：可能有新事件，固定成本 ¥' + fixedCostsFor(state.day + 1, state.level).total + '。'}
             costs={state.lastCosts}
             arrears={state.arrears}
+            teachingDay={isTeachingDay(state.day)}
             onShop={() => dispatch({ type: 'START_SHOPPING' })}
           />
         )

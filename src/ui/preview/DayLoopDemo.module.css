@@ -41,6 +41,7 @@
 .optionStats em { font-style: normal; }
 .optionTags { font-size: 9px; color: var(--text-dim); letter-spacing: 0.04em; }
 .okText { color: #9fd3a6 !important; }
+.evText { color: #e7b46a !important; font-weight: 600; }
 .warnText { color: #e7b46a !important; }
 .badText { color: #d98282 !important; }
 .buildLine { margin: 0; font-size: 11px; color: #eadcc7; line-height: 1.5; }
@@ -49,3 +50,4 @@
   .cardWide { width: calc(100vw - 24px); max-height: calc(100vh - 76px); overflow: auto; }
   .optionGridData { grid-template-columns: 1fr; }
 }
+.okLineP { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; color: #b9dfbd; background: rgba(159,211,166,0.1); border: 1px solid rgba(159,211,166,0.3); }

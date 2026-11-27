@@ -18,6 +18,7 @@ import { QuoteDemo } from './ui/preview/QuoteDemo'
 import { QueueDemo } from './ui/preview/QueueDemo'
 import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
+import { CurvePage } from './ui/preview/CurvePage'
 import { Hud } from './ui/layout/Hud'
 import { FpsBadge } from './ui/layout/FpsBadge'
 import { SettingsButton } from './ui/settings/SettingsButton'
@@ -43,6 +44,7 @@ function readParams() {
   return {
     view: p.get('view') ?? 'hero',
     lab: p.get('ui') === 'lab',
+    curve: p.get('ui') === 'curve',
     assembly: p.get('ui') === 'assembly',
     placement: p.get('ui') === 'placement',
     repair: p.get('ui') === 'repair',
@@ -57,7 +59,7 @@ function readParams() {
 }
 
 export default function App() {
-  const { view, hud, debug, lab, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
+  const { view, hud, debug, lab, curve, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
   const autoQuality = useEffectiveQuality()
   const quality = qualityParam === 'perf' ? 'perf' : qualityParam === 'high' ? 'high' : autoQuality
   const reducedMotion = useSettings((s) => s.reducedMotion)
@@ -67,6 +69,7 @@ export default function App() {
     document.documentElement.classList.toggle('high-contrast', highContrast)
   }, [reducedMotion, highContrast])
   if (lab) return <PanelLab />
+  if (curve) return <CurvePage />
   const preset = VIEWS[view] ?? VIEWS.hero
   const stageUi = assembly || placement || repair
 
