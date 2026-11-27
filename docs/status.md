@@ -3,7 +3,7 @@
 更新时间：2026-11-28 01:55
 
 ## 当前状态（2026-11-28 02:55 夜间批次）
-- **测试：204 例全绿**（31 个测试文件；167 → 180 → 195 → 204）
+- **测试：217 例全绿**（33 个测试文件；167 → 180 → 195 → 204 → 217）
 - **类型：**`tsc --noEmit` 通过；**构建：**本轮沙箱禁止 node 派生 esbuild，`vite build` 无法在本机执行（见下方 Known issues），产物大小沿用上一批
 - **本轮新增：SKU 级库存 / 交期 / 缺货替代**（phase 3 第 1 项）
 
@@ -95,6 +95,26 @@
 
 ### 没做的
 - 主线**结局**、对手的主动行为（抢客/挖人/开分店的具体事件链）留到后续；目前对手只是预算系数 + 文案。
+
+
+## Done（phase 3 · 夜间批次 5–7：存档迁移 / 自适应画质兜底 / 事件收货）
+
+### 5. 存档迁移 v1 → v2（`2ba6107`）
+- 新增 `game/dayMigrations.ts`：`migrateDayState` 把 phase 2 老存档补齐 `inventory / inbound / staff / recycleStock / milestoneClaims`，数组字段一律兜底；坏存档与未来版本返回 null（宁可开新档）。
+- `daySaves.ts` 的 IndexedDB 读取、`serializeDayState` / `deserializeDayState` 全部走同一套迁移，版本号 `DAY_STATE_VERSION = 2`。
+- **这是上一轮引入的真实风险**：不迁移的话，老存档进游戏会让员工/库存面板直接 `.map` 到 undefined 崩溃。
+
+### 6. 自适应画质判定抽成纯函数 + 开销兜底（`68c6c25`）
+- 新增 `game/perfGovernor.ts`：`decideQuality` 纯函数——低帧（<48）连续 6 次降档、高帧（≥58）连续 20 次回升（回升刻意比降档慢），**draw calls > 140 或 tris > 250k 连续 3 次直接降档**（集显兜底：帧率还够但已经贴天花板时提前降）。
+- `qualityStore` 只负责读写状态；`FpsProbe` 把 calls/tris 一起上报；`renderParams` 统一 dpr 与阴影口径（App 消费）。
+- 这一条**不能替代集显实测**，但能保证换台机器时画面自己往下调，不会一开弹层就掉帧。
+
+### 7. 事件「二手捡漏」接回收货架（本批）
+- `EventEffects` 新增 `usedListing`：事件收进来的机器按回收货架计价（市值 1400 / 成色 60），不再只涨一个泛用 `stock` 计数。
+- 现金仍只按事件写的 `-450` 扣，**不额外计采购款**；平衡测试的价值轴补了 `recycle` 一档，否则「花钱收货」会被误判成严格劣势。
+
+### 测试
+- 204 → **217**（迁移 6 例 + 自适应画质 6 例 + 事件收货 1 例），31 → 33 个测试文件。
 
 ## Known issues（本轮环境）
 - 本机沙箱禁止 node 派生任何子进程（`spawn EPERM`），`vitest`（esbuild 服务）与 `vite build` 都无法运行。
