@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as THREE from 'three'
 import { publishPerf } from '../ui/layout/fpsStore'
+import { useQuality } from './qualityStore'
 
 /** 采样真实帧率 + 场景静态开销（避免受 transmission 额外渲染通道影响） */
 export function FpsProbe() {
@@ -22,7 +23,9 @@ export function FpsProbe() {
       const instances = (mesh as any).isInstancedMesh ? (mesh as any).count : 1
       tris += (count / 3) * instances
     })
-    publishPerf({ fps: Math.round(acc.current.frames / acc.current.time), calls, tris })
+    const fps = Math.round(acc.current.frames / acc.current.time)
+    publishPerf({ fps, calls, tris })
+    useQuality.getState().report(fps)
     acc.current.frames = 0
     acc.current.time = 0
   })

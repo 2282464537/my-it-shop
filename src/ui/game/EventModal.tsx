@@ -8,7 +8,7 @@ export interface EventModalProps {
 
 export function EventModal({ event, onChoose }: EventModalProps) {
   return (
-    <section className={styles.card} role="dialog" aria-label={event.title}>
+    <section className={styles.card} role="dialog" aria-label={event.title} data-tutorial="RandomEvent">
       <span className={styles.tag}>今日事件</span>
       <h2>{event.title}</h2>
       <p>{event.description}</p>

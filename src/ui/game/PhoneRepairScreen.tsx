@@ -19,6 +19,7 @@ import {
   type ScreenGrade,
 } from '../../game/phoneRepair'
 import { useRepairStage } from '../../three/assembly/repairStore'
+import { useSettings } from '../../game/settings'
 import styles from './PhoneRepairScreen.module.css'
 
 export interface PhoneRepairScreenProps {
@@ -78,6 +79,7 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
     useRepairStage.getState().setActive(layerId)
     const rig = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rig')
     const roll = rig === 'ok' ? 0.99 : rig === 'bad' ? 0.001 : Math.random()
+    const delay = useSettings.getState().reducedMotion ? 40 : 420
     window.setTimeout(() => {
       setSession((prev) => {
         const nextSession = performRepairLayer(prev, layerId, roll)
@@ -89,7 +91,7 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
       })
       setActiveLayer(null)
       useRepairStage.getState().setActive(null)
-    }, 420)
+    }, delay)
   }
 
   const finish = () => {
@@ -101,7 +103,7 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
   const missingTools = toolStatus.filter((t) => !t.owned)
 
   return (
-    <section className={styles.panel} aria-label="手机换屏工作台">
+    <section className={styles.panel} aria-label="手机换屏工作台" data-tutorial="Workbench">
       <header className={styles.head}>
         <div>
           <h2>1B 手机换屏 · {session.phone.brand} {session.phone.model}</h2>

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GRADE_COLOR } from '../../game/phoneRepair'
+import { useSettings } from '../../game/settings'
 import { useRepairStage } from './repairStore'
 
 const PHONE_POS: [number, number, number] = [0.16, 0.753, -0.42]
@@ -12,6 +13,7 @@ export function PhoneRepair3D() {
   const doneLayers = useRepairStage((s) => s.doneLayers)
   const grade = useRepairStage((s) => s.grade)
   const activeLayer = useRepairStage((s) => s.activeLayer)
+  const reducedMotion = useSettings((s) => s.reducedMotion)
   const screenRef = useRef<THREE.Group>(null)
   const cableRef = useRef<THREE.Group>(null)
   const backRef = useRef<THREE.Group>(null)
@@ -20,7 +22,7 @@ export function PhoneRepair3D() {
   useFrame((_, delta) => {
     if (!visible) return
     tRef.current += delta
-    const smooth = 1 - Math.pow(0.001, delta)
+    const smooth = reducedMotion ? 1 : 1 - Math.pow(0.001, delta)
     const set = (ref: React.RefObject<THREE.Group>, done: boolean, baseY: number, upY: number, tilt: number, active: boolean) => {
       const g = ref.current
       if (!g) return

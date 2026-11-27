@@ -11,3 +11,10 @@ ReactDOM.createRoot(root).render(
     <App />
   </React.StrictMode>,
 )
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* 离线不可用时不影响游戏 */
+    })
+  })
+}

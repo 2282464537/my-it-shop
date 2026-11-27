@@ -52,3 +52,8 @@
 .partName { font-size: 12px; }
 .part small,
 .partDone small { grid-column: 2; font-size: 10px; color: var(--text-dim); }
+@media (max-width: 640px) {
+  .wrap { flex-direction: column; gap: 8px; inset: 64px 12px auto 12px; }
+  .status, .tray { width: auto; padding: 12px; }
+  .tray ul { max-height: 34vh; overflow: auto; }
+}

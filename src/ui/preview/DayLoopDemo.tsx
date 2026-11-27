@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { rollEvents } from '../../data/events'
 import { createDayState, dayReducer, CLOSE_HOUR, OPEN_HOUR, type DayState } from '../../game/dayLoop'
 import { generateOrders, type Order } from '../../game/orders'
+import { pcQuoteFor } from '../../game/pricing'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
@@ -10,6 +11,7 @@ import { SettlementOverlay } from '../panels/SettlementOverlay'
 import { ReportScreen } from '../game/ReportScreen'
 import { ShopScreen } from '../game/ShopScreen'
 import { FlopDrawer } from '../game/FlopDrawer'
+import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
 
@@ -39,7 +41,7 @@ const PARTS_COST = 5200
 /** 演示用固定维修单：走真实报价/拆机/结算规则，不依赖随机队列抽到 repair */
 const PRESET_REPAIR_ORDER: Order = {
   id: 'ord-2-repair',
-  day: 2,
+  day: 1,
   customer: { id: 'cus-repair-0', name: '周姐', type: 'regular', patience: 82 },
   kind: 'repair',
   budget: 780,
@@ -58,18 +60,38 @@ function readPresetStep(): string | null {
 export function DayLoopDemo() {
   const presetStep = useMemo(() => readPresetStep(), [])
   const [state, setState] = useState<DayState>(() => {
-    const base = createDayState(2, 12600, 52, 1)
+    const base = createDayState(1, 12600, 52, 1)
     if (presetStep === 'event') {
-      return { ...base, phase: 'RandomEvent', events: rollEvents({ day: 2, reputation: 52, level: 1, cash: 12600 }, 2 * 977 + 13) }
+      return { ...base, phase: 'RandomEvent', events: rollEvents({ day: 1, reputation: 52, level: 1, cash: 12600 }, 1 * 977 + 13) }
     }
     if (presetStep === 'queue') {
-      return { ...base, phase: 'CustomerQueue', queue: generateOrders({ day: 2, reputation: 52 }).map((o) => o.customer) }
+      return { ...base, phase: 'CustomerQueue', queue: generateOrders({ day: 1, reputation: 52 }).map((o) => o.customer) }
     }
     if (presetStep === 'repair') {
       return { ...base, phase: 'CustomerQueue', queue: [PRESET_REPAIR_ORDER.customer] }
     }
     if (presetStep === 'settle') {
-      return { ...base, phase: 'OrderSettlement', stats: { income: 7920, cost: 7386, tips: 120, profit: 654, served: 1, failed: 0 }, reputation: 54 }
+      const order: Order = {
+        id: 'ord-settle', day: 1,
+        customer: { id: 'cus-settle', name: '小林同学', type: 'student', patience: 60 },
+        kind: 'gaming', budget: 8000, deadlineDays: 2, urgent: false,
+        requirements: ['1080p 高帧率'],
+        criteria: [
+          { id: 'fps1080', label: '1080p 游戏帧数', kind: 'fps1080', target: 90 },
+          { id: 'budget', label: '整机预算', kind: 'budget', target: 8000 },
+          { id: 'storage', label: '固态容量', kind: 'storageGb', target: 1000 },
+        ],
+        suggested: { cpuScore: 75, gpuScore: 80, storageGb: 1000 },
+        quotedPrice: 7540,
+      }
+      return {
+        ...base,
+        phase: 'OrderSettlement',
+        current: { customer: order.customer, order },
+        stats: { income: 7540, cost: 5200, tips: 120, profit: 2460, served: 1, failed: 0 },
+        reputation: 54,
+        history: [{ id: 'h0', customer: order.customer.name, amount: 7540, status: 'paid' }],
+      }
     }
     if (presetStep === 'shop') {
       return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
@@ -82,6 +104,22 @@ export function DayLoopDemo() {
   const [repairGrade, setRepairGrade] = useState<ScreenGrade>('third')
   const [lastRepair, setLastRepair] = useState<RepairOutcome | null>(null)
   const [showFlops, setShowFlops] = useState(false)
+  const tutorialParam = useMemo(() => {
+    if (typeof window === 'undefined') return null
+    return new URLSearchParams(window.location.search).get('tutorial')
+  }, [])
+  const [tutorialDone, setTutorialDone] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem('it-shop:tutorial-done') === '1'
+    } catch {
+      return false
+    }
+  })
+  const tutorialEnabled = tutorialParam === '1' || (tutorialParam !== '0' && !tutorialDone)
+  const finishTutorial = () => {
+    setTutorialDone(true)
+    try { localStorage.setItem('it-shop:tutorial-done', '1') } catch { /* ignore */ }
+  }
   const dispatch = (action: Parameters<typeof dayReducer>[1]) => setState((s) => dayReducer(s, action))
 
   useEffect(() => {
@@ -119,14 +157,17 @@ export function DayLoopDemo() {
 
   const currentOrder = state.current?.order
   const repairInfo = currentOrder?.kind === 'repair' ? currentOrder.repair : undefined
-  const pcQuote = currentOrder ? Math.min(Math.round(PARTS_COST * 1.45), currentOrder.budget) : 7800
+  const pcPricing = currentOrder
+    ? pcQuoteFor({ budget: currentOrder.budget, partsCost: PARTS_COST })
+    : { quote: 7540, profit: 2340, affordable: true, note: '演示报价' }
+  const pcQuote = pcPricing.quote
 
   const overlay = () => {
     switch (state.phase) {
       case 'DayStart':
       case 'NextDay':
         return (
-          <div className={styles.card}>
+          <div className={styles.card} data-tutorial="DayStart">
             <h2>{state.phase === 'NextDay' ? '第 ' + (state.day + 1) + ' 天' : '开店准备'}</h2>
             <p>房租 ¥800 · 水电 ¥200 · 库存检查已完成</p>
             <button className={styles.primary} onClick={state.phase === 'NextDay' ? nextDay : openShop}>开门营业</button>
@@ -135,13 +176,13 @@ export function DayLoopDemo() {
       case 'RandomEvent':
         return state.events.length ? <EventModal event={state.events[0]} onChoose={choose} /> : <div className={styles.card}><button onClick={openShop}>生成事件</button></div>
       case 'CustomerQueue':
-        return <CustomerQueue customers={state.queue} day={state.day} reputation={state.reputation} onPick={pick} />
+        return <CustomerQueue customers={state.queue} orders={orders} day={state.day} reputation={state.reputation} onPick={pick} />
       case 'OrderQuote': {
         if (repairInfo) {
           const options = gradeOptions()
           const q = repairQuote({ grade: repairGrade })
           return (
-            <div className={styles.card}>
+            <div className={styles.card} data-tutorial="OrderQuote">
               <h2>换屏报价 · {state.current?.customer.name}</h2>
               <p>手机：iPhone 13 · 故障：{repairInfo.fault} · 客户预算 ¥{currentOrder?.budget}</p>
               <div className={styles.gradeRow}>
@@ -162,11 +203,12 @@ export function DayLoopDemo() {
           )
         }
         return (
-          <div className={styles.card}>
+          <div className={styles.card} data-tutorial="OrderQuote">
             <h2>报价 · {state.current?.customer.name}</h2>
-            <p>配件成本 ¥{PARTS_COST}，建议报价 ¥{pcQuote}，客户预算 ¥{currentOrder?.budget ?? 8000}</p>
+            <p>配件成本 ¥{PARTS_COST} · 建议报价 ¥{pcQuote} · 客户预算 ¥{currentOrder?.budget ?? 8000} · 预计利润 ¥{pcPricing.profit}</p>
+            <p>{pcPricing.note}</p>
             <div className={styles.row}>
-              <button className={styles.primary} onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: pcQuote })}>按 ¥{pcQuote} 接单</button>
+              <button className={styles.primary} disabled={!pcPricing.affordable} onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: pcQuote })}>按 ¥{pcQuote} 接单</button>
               <button className={styles.ghost} onClick={() => dispatch({ type: 'REJECT_ORDER' })}>拒单</button>
             </div>
           </div>
@@ -196,7 +238,7 @@ export function DayLoopDemo() {
           )
         }
         return (
-          <div className={styles.card}>
+          <div className={styles.card} data-tutorial="Workbench">
             <h2>本单装配</h2>
             <p>在 3D 工作台完成装配后点击这里继续。</p>
             <button className={styles.primary} onClick={() => dispatch({ type: 'FINISH_BUILD' })}>装配完成，进入交付</button>
@@ -204,7 +246,7 @@ export function DayLoopDemo() {
         )
       case 'Delivery':
         return (
-          <div className={styles.card}>
+          <div className={styles.card} data-tutorial="Delivery">
             <h2>交付验收</h2>
             <p>三条验收标准全部达标？</p>
             <div className={styles.row}>
@@ -305,6 +347,7 @@ export function DayLoopDemo() {
     <div className={styles.wrap}>
       <TopBar day={state.day} hour={state.hour} phase={state.phase} queueCount={state.queue.length} cash={state.cash} reputation={state.reputation} />
       <div className={styles.center}>{overlay()}</div>
+      <TutorialCoach phase={state.phase} enabled={tutorialEnabled} onFinish={finishTutorial} />
       <FlopDrawer records={state.flops ?? []} open={showFlops} onClose={() => setShowFlops(false)} />
     </div>
   )

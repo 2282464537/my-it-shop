@@ -40,3 +40,45 @@ body {
   height: 100%;
   touch-action: none;
 }
+
+/* 可访问性：键盘焦点、减少动效、高对比度 */
+:focus-visible {
+  outline: 2px solid #e7b46a;
+  outline-offset: 2px;
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+html.high-contrast {
+  --text-dim: rgba(241, 233, 221, 0.82);
+  --line: rgba(255, 235, 205, 0.38);
+}
+
+html.high-contrast .app-shell {
+  --bg: #101213;
+}
+
+@media (max-width: 640px) {
+  button,
+  select,
+  input[type='range'] {
+    min-height: 44px;
+  }
+}

@@ -1,9 +1,10 @@
-import type { Customer } from '../../game/orders'
-import { generateOrders } from '../../game/orders'
+import type { Customer, Order } from '../../game/orders'
 import styles from './CustomerQueue.module.css'
 
 export interface CustomerQueueProps {
   customers: Customer[]
+  /** 与 customers 对齐的真实订单；不传时按 day/reputation 生成（兼容旧演示） */
+  orders?: Order[]
   day: number
   reputation: number
   onPick: (id: string) => void
@@ -13,15 +14,15 @@ const TYPE_LABEL: Record<string, string> = {
   student: '学生党', regular: '常客', urgent: '急单', weird: '奇葩要求', enterprise: '企业单',
 }
 
-export function CustomerQueue({ customers, day, reputation, onPick }: CustomerQueueProps) {
-  const orders = generateOrders({ day, reputation })
+export function CustomerQueue({ customers, orders: realOrders, day, reputation, onPick }: CustomerQueueProps) {
   return (
-    <section className={styles.panel}>
+    <section className={styles.panel} data-tutorial="CustomerQueue">
       <h2>顾客排队</h2>
       <p className={styles.sub}>按耐心与预算挑单，接不完的会流失。</p>
       <ul>
         {customers.map((c, i) => {
-          const order = orders[i % orders.length]
+          const order = realOrders?.[i]
+          if (!order) return null
           return (
             <li key={c.id}>
               <div>

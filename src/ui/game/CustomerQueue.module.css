@@ -16,3 +16,8 @@
 .high { background: #9fd3a6; }
 .mid { background: #e7b46a; }
 .low { background: #d98282; }
+@media (max-width: 640px) {
+  .panel { width: calc(100vw - 24px); padding: 12px; }
+  .panel li { padding: 8px; gap: 8px; }
+  .pick { padding: 8px 12px; }
+}

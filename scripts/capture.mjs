@@ -13,12 +13,13 @@ const URLS = {
   repair: base + '/?ui=repair&view=stage&hud=0&rig=ok&cb=gif-repair',
   repairbad: base + '/?ui=repair&view=stage&hud=0&rig=bad&cb=gif-repairbad',
   assembly: base + '/?ui=assembly&view=stage&hud=0&slow=5&cb=gif-assembly',
+  settings: base + '/?ui=day&tutorial=0&hud=0&cb=settings',
   dayrepair: base + '/?ui=day&step=repair&hud=0&rig=ok&cb=gif-dayrepair',
   dayrepairbad: base + '/?ui=day&step=repair&hud=0&rig=bad&cb=gif-dayrepairbad',
 }
 
 const list = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json()
-const page = list.find((t) => t.type === 'page')
+const page = list.find((t) => t.type === 'page' && t.url.includes('127.0.0.1:5273')) ?? list.find((t) => t.type === 'page')
 if (!page) { console.error('no page target'); process.exit(2) }
 const ws = new WebSocket(page.webSocketDebuggerUrl)
 let id = 0
@@ -33,6 +34,7 @@ ws.onmessage = (ev) => {
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id) }
 }
 await new Promise((resolve) => (ws.onopen = resolve))
+await send('Page.bringToFront')
 await send('Runtime.enable')
 await send('Page.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false })
@@ -60,7 +62,11 @@ const shoot = async (count, interval) => {
   for (let i = 0; i < count; i++) { await snap(); await sleep(interval) }
 }
 
-if (scenario === 'assembly') {
+if (scenario === 'settings') {
+  console.log('open:', await clickText('设置'))
+  await sleep(600)
+  await shoot(2, 100)
+} else if (scenario === 'assembly') {
   console.log('select:', await clickText('ASUS B650M 重炮手'))
   await sleep(300)
   console.log('place:', await clickText('放到这里'))

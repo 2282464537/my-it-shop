@@ -18,7 +18,7 @@ export interface ShopScreenProps {
 
 export function ShopScreen({ cash, items, onBuy, onNextDay, message }: ShopScreenProps) {
   return (
-    <section className={styles.panel} aria-label="采购与升级">
+    <section className={styles.panel} aria-label="采购与升级" data-tutorial="ShopPhase">
       <header className={styles.head}>
         <h2>采购 / 升级</h2>
         <span className={styles.cash}>现金 ¥{cash}</span>

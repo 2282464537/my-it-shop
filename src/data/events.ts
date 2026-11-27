@@ -70,7 +70,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     id: 'parts-price-up', title: '配件涨价', description: '上游渠道涨价，今天拿货都要贵一点。',
     weight: 10,
     choices: [
-      { id: 'stock-up', label: '按涨价进货（价格+8%，保证不断货、多接 1 单）', effects: { priceModifier: 0.08, customers: 1, stock: 1 } },
+      { id: 'stock-up', label: '按涨价进货（花 200 囤货，价格+8%、多接 1 单）', effects: { priceModifier: 0.08, customers: 1, stock: 1, cash: -200 } },
       { id: 'delay', label: '少进一点，先卖库存（无影响）', effects: {} },
     ],
   },

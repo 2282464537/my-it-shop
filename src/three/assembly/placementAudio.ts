@@ -1,4 +1,5 @@
 import type { PlacementSound } from '../../game/placement'
+import { useSettings } from '../../game/settings'
 
 let ctx: AudioContext | null = null
 let muted = false
@@ -12,7 +13,8 @@ export function isPlacementMuted(): boolean {
 }
 
 function ensureAudio(): AudioContext | null {
-  if (muted || typeof window === 'undefined') return null
+  const settings = useSettings.getState()
+  if (muted || settings.muted || settings.volume <= 0 || typeof window === 'undefined') return null
   if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.isActive) return null
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctor) return null
@@ -59,16 +61,17 @@ function noise(ac: AudioContext, at: number, dur: number, gainValue: number, fro
 export function playPlacementCue(cue: PlacementSound) {
   const ac = ensureAudio()
   if (!ac) return
+  const gain = useSettings.getState().volume
   const now = ac.currentTime + 0.01
   if (cue === 'whoosh') {
-    noise(ac, now, 0.16, 0.018, 500, 2400)
+    noise(ac, now, 0.16, 0.018 * gain, 500, 2400)
   } else if (cue === 'snap') {
-    tone(ac, 980, now, 0.045, 'square', 0.025)
-    tone(ac, 220, now, 0.06, 'sine', 0.03)
+    tone(ac, 980, now, 0.045, 'square', 0.025 * gain)
+    tone(ac, 220, now, 0.06, 'sine', 0.03 * gain)
   } else if (cue === 'screw') {
-    for (let i = 0; i < 3; i++) tone(ac, 1500 + i * 80, now + i * 0.05, 0.028, 'square', 0.015)
+    for (let i = 0; i < 3; i++) tone(ac, 1500 + i * 80, now + i * 0.05, 0.028, 'square', 0.015 * gain)
   } else if (cue === 'done') {
-    tone(ac, 660, now, 0.09, 'sine', 0.03)
-    tone(ac, 990, now + 0.07, 0.12, 'sine', 0.03)
+    tone(ac, 660, now, 0.09, 'sine', 0.03 * gain)
+    tone(ac, 990, now + 0.07, 0.12, 'sine', 0.03 * gain)
   }
 }

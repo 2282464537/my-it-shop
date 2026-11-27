@@ -10,3 +10,9 @@
 .cash { color: #d9c39a; }
 .rep { color: #9fd3a6; }
 .spacer { flex: 1; }
+@media (max-width: 640px) {
+  .bar { height: auto; min-height: 52px; flex-wrap: wrap; gap: 4px 12px; padding: 6px 12px; }
+  .item { font-size: 11px; }
+  .item b { font-size: 12px; }
+  .spacer { display: none; }
+}

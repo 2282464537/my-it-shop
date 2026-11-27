@@ -53,3 +53,9 @@
 .ledger em { font-style: normal; text-align: right; font-size: 11px; }
 .paid { color: #9fd3a6; }
 .failed { color: #d98282; }
+@media (max-width: 640px) {
+  .scrim { padding: 12px; }
+  .card, .cardFail { width: calc(100vw - 24px); padding: 16px; max-height: calc(100vh - 24px); gap: 12px; }
+  .cols { grid-template-columns: 1fr; }
+  .profit, .profitBad { font-size: 34px; }
+}

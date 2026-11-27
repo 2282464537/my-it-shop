@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Bloom, EffectComposer, SSAO, Vignette } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { FpsProbe } from './three/FpsProbe'
@@ -20,6 +20,9 @@ import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
 import { Hud } from './ui/layout/Hud'
 import { FpsBadge } from './ui/layout/FpsBadge'
+import { SettingsButton } from './ui/settings/SettingsButton'
+import { useSettings } from './game/settings'
+import { useEffectiveQuality } from './three/qualityStore'
 
 type Vec3 = [number, number, number]
 
@@ -49,11 +52,20 @@ function readParams() {
     queueDemo: p.get('ui') === 'queue',
     hud: p.get('hud') !== '0',
     debug: p.get('debug') === '1',
+    quality: p.get('quality'),
   }
 }
 
 export default function App() {
-  const { view, hud, debug, lab, assembly, placement, repair, settlement, day, quote, queueDemo } = readParams()
+  const { view, hud, debug, lab, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
+  const autoQuality = useEffectiveQuality()
+  const quality = qualityParam === 'perf' ? 'perf' : qualityParam === 'high' ? 'high' : autoQuality
+  const reducedMotion = useSettings((s) => s.reducedMotion)
+  const highContrast = useSettings((s) => s.highContrast)
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', reducedMotion)
+    document.documentElement.classList.toggle('high-contrast', highContrast)
+  }, [reducedMotion, highContrast])
   if (lab) return <PanelLab />
   const preset = VIEWS[view] ?? VIEWS.hero
   const stageUi = assembly || placement || repair
@@ -61,8 +73,8 @@ export default function App() {
   return (
     <div className="app-shell">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={quality === 'high'}
+        dpr={quality === 'perf' ? 1 : [1, 1.5]}
         camera={{ position: preset.pos, fov: preset.fov, near: 0.03, far: 30 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
@@ -83,7 +95,7 @@ export default function App() {
           <ContactShadows
             position={[-0.1, 0.7535, -0.55]}
             scale={2.6}
-            resolution={512}
+            resolution={quality === 'perf' ? 256 : 512}
             far={0.5}
             blur={2.6}
             opacity={0.5}
@@ -107,19 +119,21 @@ export default function App() {
           dampingFactor={0.08}
         />
         <FpsProbe />
-        <EffectComposer multisampling={4} enableNormalPass>
-          <SSAO
-            intensity={26}
-            radius={0.05}
-            luminanceInfluence={0.55}
-            worldDistanceThreshold={0.9}
-            worldDistanceFalloff={0.6}
-            worldProximityThreshold={0.3}
-            worldProximityFalloff={0.1}
-          />
-          <Bloom intensity={0.12} luminanceThreshold={0.92} mipmapBlur />
-          <Vignette eskil={false} offset={0.12} darkness={0.42} />
-        </EffectComposer>
+        {quality === 'high' && (
+          <EffectComposer multisampling={4} enableNormalPass>
+            <SSAO
+              intensity={26}
+              radius={0.05}
+              luminanceInfluence={0.55}
+              worldDistanceThreshold={0.9}
+              worldDistanceFalloff={0.6}
+              worldProximityThreshold={0.3}
+              worldProximityFalloff={0.1}
+            />
+            <Bloom intensity={0.12} luminanceThreshold={0.92} mipmapBlur />
+            <Vignette eskil={false} offset={0.12} darkness={0.42} />
+          </EffectComposer>
+        )}
       </Canvas>
       {assembly && <AssemblyDemo />}
       {placement && <PlacementDemo />}
@@ -131,6 +145,7 @@ export default function App() {
       {day && <div className="app-shell" style={{ pointerEvents: 'none' }} />}
       {hud && <Hud />}
       <FpsBadge showStats={debug} />
+      <SettingsButton />
     </div>
   )
 }

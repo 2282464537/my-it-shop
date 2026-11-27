@@ -5,9 +5,11 @@ const url = process.argv[2]
 const outPath = process.argv[3]
 const waitMs = Number(process.argv[4] ?? 6000)
 const port = Number(process.argv[5] ?? 9222)
+const width = Number(process.argv[6] ?? 1600)
+const height = Number(process.argv[7] ?? 900)
 
 const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
-const page = list.find((t) => t.type === 'page')
+const page = list.find((t) => t.type === 'page' && t.url.includes('127.0.0.1:5273')) ?? list.find((t) => t.type === 'page')
 if (!page) { console.error('no page target'); process.exit(2) }
 
 const ws = new WebSocket(page.webSocketDebuggerUrl)
@@ -33,9 +35,10 @@ ws.onmessage = (ev) => {
 }
 
 await new Promise((resolve) => (ws.onopen = resolve))
+await send('Page.bringToFront')
 await send('Runtime.enable')
 await send('Page.enable')
-await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false })
+await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700 })
 await send('Page.navigate', { url })
 await sleep(waitMs)
 

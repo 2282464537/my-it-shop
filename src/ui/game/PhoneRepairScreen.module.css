@@ -39,3 +39,6 @@
 .primary:disabled { opacity: 0.35; cursor: not-allowed; }
 .ghost { border-color: var(--line); background: transparent; color: var(--text-dim); }
 .doneText { margin: 0; font-size: 11px; color: var(--text-dim); }
+@media (max-width: 640px) {
+  .panel { left: 12px; right: 12px; top: 64px; width: auto; max-height: calc(100vh - 76px); padding: 12px; }
+}

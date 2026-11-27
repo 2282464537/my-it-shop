@@ -45,3 +45,6 @@
 .foot { margin-top: auto; }
 .primary { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid rgba(159, 211, 166, 0.3); background: rgba(159, 211, 166, 0.16); color: #d5efd8; font-size: 12px; cursor: pointer; }
 .primary:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .panel { left: 12px; right: 12px; top: 64px; width: auto; max-height: calc(100vh - 76px); }
+}

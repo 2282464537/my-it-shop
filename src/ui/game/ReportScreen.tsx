@@ -26,7 +26,7 @@ export interface ReportScreenProps {
 export function ReportScreen(p: ReportScreenProps) {
   const delta = p.reputationAfter - p.reputationBefore
   return (
-    <section className={styles.panel} aria-label="打烊日报">
+    <section className={styles.panel} aria-label="打烊日报" data-tutorial="DayEndReport">
       <header className={styles.head}>
         <div>
           <h2>第 {p.day} 天 · 打烊日报</h2>

@@ -37,7 +37,7 @@ export function SettlementOverlay({
   const repDelta = reputationAfter - reputationBefore
   return (
     <div className={styles.scrim} role="dialog" aria-modal="true" aria-label="交付结算">
-      <section className={success ? styles.card : styles.cardFail}>
+      <section className={success ? styles.card : styles.cardFail} data-tutorial="OrderSettlement">
         <header className={styles.head}>
           <span className={success ? styles.chipOk : styles.chipFail}>{success ? '交付成功' : '翻车了'}</span>
           <div className={styles.profitWrap}>

@@ -1,0 +1,20 @@
+.root { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+.dim { position: absolute; inset: 0; background: rgba(4,6,7,0.5); }
+.spot {
+  position: absolute; border-radius: 12px; border: 1.5px solid #e7b46a;
+  box-shadow: 0 0 0 9999px rgba(4,6,7,0.58), 0 0 24px rgba(231,180,106,0.25);
+  pointer-events: none; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease;
+}
+html.reduce-motion .spot { transition: none; }
+.card {
+  position: absolute; pointer-events: auto; padding: 12px 14px; border-radius: 12px;
+  background: rgba(22,25,26,0.97); border: 1px solid rgba(231,180,106,0.45);
+  color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.badge { font-size: 10px; color: #e7b46a; letter-spacing: 0.08em; }
+.skip { border: none; background: transparent; color: var(--text-dim); font-size: 11px; cursor: pointer; padding: 4px 6px; }
+.card h2 { margin: 0; font-size: 15px; }
+.card p { margin: 0; font-size: 11px; line-height: 1.6; color: rgba(241,233,221,0.78); }
+.done { margin-top: 2px; padding: 9px; border-radius: 8px; border: 1px solid rgba(159,211,166,0.32); background: rgba(159,211,166,0.14); color: #d5efd8; font-size: 12px; cursor: pointer; }

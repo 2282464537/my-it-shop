@@ -9,12 +9,12 @@ export function Hud() {
           <span className={styles.logo}>🔧</span>
           <div>
             <h1 className={styles.title}>我的IT小铺</h1>
-            <p className={styles.subtitle}>MY IT SHOP · 3D 装机模拟</p>
+            <p className={styles.subtitle}>MY IT SHOP · 3D 装机与维修模拟</p>
           </div>
         </div>
         <div className={styles.stageTag}>
           <span className={styles.dot} />
-          T1 脚手架 · 空场景 · Wave 1 标杆件
+          MVP · 日循环 · T4 放置 · 1B 换屏
         </div>
       </header>
 

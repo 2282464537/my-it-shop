@@ -11,6 +11,7 @@ import {
   skipPlacement,
   type PlacementState,
 } from '../../game/placement'
+import { useSettings } from '../../game/settings'
 import { playPlacementCue } from './placementAudio'
 import { setPlacementListener, type PlacementEvent, type PlacementRequest } from './placementBus'
 
@@ -46,6 +47,15 @@ export function PlacementAnim() {
     const handle = (event: PlacementEvent) => {
       if (event.type === 'play') {
         requestRef.current = event
+        const reduced = useSettings.getState().reducedMotion
+        if (reduced) {
+          activeRef.current = null
+          setPlaced((prev) => ({ ...prev, [event.slotId]: event.partId }))
+          event.onPhase?.('done')
+          event.onDone?.()
+          playPlacementCue('done')
+          return
+        }
         activeRef.current = createPlacement(event.partId, event.slotId, { timing: event.timing })
         setPlaced((prev) => {
           const next = { ...prev }

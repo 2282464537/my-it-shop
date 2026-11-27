@@ -11,3 +11,8 @@
 .who { color: #eadcc7; }
 .reason { color: var(--text-dim); }
 .loss { color: #d98282; }
+@media (max-width: 640px) {
+  .card { width: calc(100vw - 24px); max-height: 80vh; }
+  .list li { grid-template-columns: 52px 1fr auto; gap: 6px; }
+  .reason { grid-column: 2 / -1; }
+}
