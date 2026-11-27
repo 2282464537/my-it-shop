@@ -13,10 +13,10 @@
 pnpm install
 pnpm dev            # http://127.0.0.1:5273
 pnpm build          # tsc --noEmit && vite build
-pnpm test           # Vitest（113 例）
+pnpm test           # Vitest（126 例）
 ```
 
-构建产物约 1.26 MB JS（gzip 361 KB）+ 38 KB CSS（gzip 7 KB），远低于首屏 6 MB 预算。
+构建产物约 1.27 MB JS（gzip 363 KB）+ 39 KB CSS（gzip 7.5 KB），远低于首屏 6 MB 预算。
 
 ## 怎么玩
 
@@ -54,7 +54,7 @@ pnpm test           # Vitest（113 例）
 
 ## 测试
 
-`pnpm test`：**113 例全绿**（15 个文件），覆盖规则、日循环、3 天连续经营、存档、T4 纯状态机、1B 换屏会话/结算、翻车收藏、报价保本线、事件无“全赢”选项、存档包解析。
+`pnpm test`：**126 例全绿**（19 个文件），覆盖规则、日循环、3 天连续经营、存档、T4 纯状态机、1B 换屏会话/结算、翻车收藏、PC 配置规划（预算内挑达标配置）、队列与订单一一对应、事件跨天不重复、报价保本线、存档包解析。
 
 ## 截图 / GIF
 - `docs/shots/tutorial-01.png`（首日引导）

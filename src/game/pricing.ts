@@ -16,7 +16,7 @@ export interface PcQuoteResult {
   note: string
 }
 
-export function pcQuoteFor({ budget, partsCost, margin = 1.45, minProfit = 250 }: PcQuoteInput): PcQuoteResult {
+export function pcQuoteFor({ budget, partsCost, margin = 1.18, minProfit = 300 }: PcQuoteInput): PcQuoteResult {
   const target = Math.round((partsCost * margin) / 10) * 10
   const quote = Math.min(target, budget)
   const profit = quote - partsCost

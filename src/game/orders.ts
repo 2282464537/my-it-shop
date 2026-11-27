@@ -65,8 +65,15 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17 }: Orde
   const repFactor = 0.9 + reputation / 500
 
   const orders: Order[] = []
+  /** 当天不重复出现同一位顾客，避免队列里两个同名的人 */
+  const usedCustomers = new Set<number>()
   for (let i = 0; i < count; i++) {
-    const c = CUSTOMERS[Math.floor(rnd() * CUSTOMERS.length)]
+    let cIndex = Math.floor(rnd() * CUSTOMERS.length)
+    if (usedCustomers.size < CUSTOMERS.length) {
+      while (usedCustomers.has(cIndex)) cIndex = (cIndex + 1) % CUSTOMERS.length
+      usedCustomers.add(cIndex)
+    }
+    const c = CUSTOMERS[cIndex]
     const kindRoll = rnd()
     const kind: OrderKind = kindRoll < 0.35 ? 'gaming' : kindRoll < 0.55 ? 'office' : kindRoll < 0.7 ? 'stream' : kindRoll < 0.85 ? 'workstation' : 'repair'
     const repairGrade: ScreenGrade = rnd() < 0.55 ? 'third' : rnd() < 0.75 ? 'pulled' : 'genuine'
@@ -93,7 +100,7 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17 }: Orde
         : kind === 'gaming' ? ['1080p 高帧率', '能开直播软件', '以后能升级显卡']
           : kind === 'stream' ? ['直播 + 游戏同开', '灯光好看一点', '声音别太吵']
             : kind === 'workstation' ? ['渲染与大文件读写要快', '32GB 起步', '长期稳定']
-              : ['旧电脑点不亮', '尽量少换件', '当天能取']
+              : [repairFault + '，当天能取', '只换屏，不换整机', '预算有限，别劝我换新机']
 
     orders.push({
       id: 'ord-' + day + '-' + i,

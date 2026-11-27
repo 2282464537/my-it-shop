@@ -85,8 +85,8 @@ describe('日循环状态机', () => {
     let s: DayState = { ...createDayState(), phase: 'CustomerQueue' }
     s = dayReducer(s, { type: 'CLOSE_SHOP' })
     expect(s.phase).toBe('DayEndReport')
-    s = dayReducer(s, { type: 'END_SHOPPING' })
-    expect(s.phase).toBe('NextDay')
+    s = dayReducer(s, { type: 'START_SHOPPING' })
+    expect(s.phase).toBe('ShopPhase')
     s = dayReducer(s, { type: 'NEXT_DAY' })
     expect(s.phase).toBe('DayStart')
     expect(s.day).toBe(2)

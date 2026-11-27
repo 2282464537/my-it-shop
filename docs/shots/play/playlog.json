@@ -1,0 +1,250 @@
+{
+  "settlements": [
+    {
+      "label": "day1-repair",
+      "ok": false,
+      "profit": -459,
+      "cost": 459,
+      "income": 0,
+      "tip": 0,
+      "repAfter": 48,
+      "repDelta": -2,
+      "quote": 660
+    },
+    {
+      "label": "day1-repair",
+      "ok": false,
+      "profit": -919,
+      "cost": 919,
+      "income": 0,
+      "tip": 0,
+      "repAfter": 44,
+      "repDelta": -4,
+      "quote": 1200
+    },
+    {
+      "label": "day1-pc",
+      "ok": true,
+      "profit": 1174,
+      "cost": 5866,
+      "income": 6920,
+      "tip": 120,
+      "repAfter": 46,
+      "repDelta": 2,
+      "quote": 6920
+    },
+    {
+      "label": "day2-pc",
+      "ok": true,
+      "profit": 434,
+      "cost": 3736,
+      "income": 4050,
+      "tip": 120,
+      "repAfter": 49,
+      "repDelta": 2,
+      "quote": 4050
+    },
+    {
+      "label": "day2-pc",
+      "ok": true,
+      "profit": 1174,
+      "cost": 5866,
+      "income": 6920,
+      "tip": 120,
+      "repAfter": 51,
+      "repDelta": 2,
+      "quote": 6920
+    },
+    {
+      "label": "day2-pc",
+      "ok": true,
+      "profit": 934,
+      "cost": 4496,
+      "income": 5310,
+      "tip": 120,
+      "repAfter": 53,
+      "repDelta": 2,
+      "quote": 5310
+    },
+    {
+      "label": "day3-repair",
+      "ok": true,
+      "profit": 281,
+      "cost": 399,
+      "income": 660,
+      "tip": 20,
+      "repAfter": 56,
+      "repDelta": 2,
+      "quote": 660
+    },
+    {
+      "label": "day3-pc",
+      "ok": true,
+      "profit": 1174,
+      "cost": 5866,
+      "income": 6920,
+      "tip": 120,
+      "repAfter": 58,
+      "repDelta": 2,
+      "quote": 6920
+    },
+    {
+      "label": "day3-pc",
+      "ok": true,
+      "profit": 794,
+      "cost": 3736,
+      "income": 4410,
+      "tip": 120,
+      "repAfter": 60,
+      "repDelta": 2,
+      "quote": 4410
+    }
+  ],
+  "log": [
+    {
+      "step": "day1:open",
+      "res": "no-scope"
+    },
+    {
+      "step": "day1:queue",
+      "text": "顾客排队 | 提前打烊（3 位客人明天再来） | 按耐心与预算挑单，接不完的会流失。 | 小林同学 | 手机换屏 | 学生党 · 国产屏 ¥399–660 | 耐心 60 | 故障：电池鼓包 | 接待 | 外卖小哥阿杰 | 手机换屏 | 急单 · 拆机屏 ¥799–1200 | 耐心 35 | 故障：外屏碎裂 | 接待 | 张总 | 游戏整机 | 企业单 · 整机预算 ¥8810 | 耐心 70 | 1080p 高帧率 | 接待"
+    },
+    {
+      "step": "day1:pick",
+      "picked": "repair:repair:小林同学"
+    },
+    {
+      "step": "day1:quote",
+      "kind": "repair",
+      "quote": 660,
+      "fit": 660,
+      "acceptRes": "按 ¥660 接单"
+    },
+    {
+      "step": "day1:pick",
+      "picked": "repair:repair:外卖小哥阿杰"
+    },
+    {
+      "step": "day1:quote",
+      "kind": "repair",
+      "quote": 1200,
+      "fit": 1200,
+      "acceptRes": "按 ¥1200 接单"
+    },
+    {
+      "step": "day1:pick",
+      "picked": "pc:gaming:张总"
+    },
+    {
+      "step": "day1:quote",
+      "kind": "pc",
+      "quote": 6920,
+      "res": "按 ¥6920 接单"
+    },
+    {
+      "step": "day1:report",
+      "text": "第 1 天 · 打烊日报 | 1 单成交 · 2 单翻车 | -¥204 | 营收 | ¥6920 | 成本 | ¥7244 | 小费 | ¥120 | 利润 | ¥-204 | 口碑 | 52 → 46（-6） | 事件影响 | 评价：今天亏了，明天注意报价与成本。 | 最近 5 单 | 张总 | ¥6920 | 已收款 | 外卖小哥阿杰 | ¥0 | 翻车 | 小林同学 | ¥0 | 翻车 |"
+    },
+    {
+      "step": "day2:open",
+      "res": "开门营业"
+    },
+    {
+      "step": "day2:event",
+      "title": "早高峰",
+      "choice": "提前开门（顾客+1、口碑+1，但自己少休息 1 小时）"
+    },
+    {
+      "step": "day2:queue",
+      "text": "顾客排队 | 提前打烊（3 位客人明天再来） | 按耐心与预算挑单，接不完的会流失。 | 小林同学 | 办公整机 | 学生党 · 整机预算 ¥4040 | 耐心 60 | 办公稳定，能开十几个网页 | 接待 | 外卖小哥阿杰 | 游戏整机 | 急单 · 整机预算 ¥9040 | 耐心 35 | 1080p 高帧率 | 接待 | 王姐 | 直播整机 | 常客 · 整机预算 ¥9970 | 耐心 85 | 直播 + 游戏同开 | 接待"
+    },
+    {
+      "step": "day2:pick",
+      "picked": "pc:office:小林同学"
+    },
+    {
+      "step": "day2:quote",
+      "kind": "pc",
+      "quote": 4050,
+      "res": "按 ¥4050 接单"
+    },
+    {
+      "step": "day2:pick",
+      "picked": "pc:gaming:外卖小哥阿杰"
+    },
+    {
+      "step": "day2:quote",
+      "kind": "pc",
+      "quote": 6920,
+      "res": "按 ¥6920 接单"
+    },
+    {
+      "step": "day2:pick",
+      "picked": "pc:stream:王姐"
+    },
+    {
+      "step": "day2:quote",
+      "kind": "pc",
+      "quote": 5310,
+      "res": "按 ¥5310 接单"
+    },
+    {
+      "step": "day2:report",
+      "text": "第 2 天 · 打烊日报 | 3 单成交 · 0 单翻车 | +¥2542 | 营收 | ¥16280 | 成本 | ¥14098 | 小费 | ¥360 | 利润 | ¥2542 | 口碑 | 47 → 53（+6） | 事件影响 | 早高峰 | 已处理 | 见当日经营 | 评价：今天整体不错，客人反馈稳定。 | 最近 5 单 | 王姐 | ¥5310 | 已收款 | 外卖小哥阿杰 | ¥692"
+    },
+    {
+      "step": "day3:open",
+      "res": "开门营业"
+    },
+    {
+      "step": "day3:event",
+      "title": "学生团",
+      "choice": "打包报价，薄利多销（价格 -6%，多 2 位顾客）"
+    },
+    {
+      "step": "day3:event",
+      "title": "同行促销",
+      "choice": "跟价（价格 -8%，口碑 +1）"
+    },
+    {
+      "step": "day3:queue",
+      "text": "顾客排队 | 提前打烊（3 位客人明天再来） | 按耐心与预算挑单，接不完的会流失。 | 王姐 | 游戏整机 | 常客 · 整机预算 ¥8320 | 耐心 85 | 1080p 高帧率 | 接待 | 张总 | 办公整机 | 企业单 · 整机预算 ¥4490 | 耐心 70 | 办公稳定，能开十几个网页 | 接待 | 小林同学 | 手机换屏 | 学生党 · 国产屏 ¥399–660 | 耐心 60 | 故障：触控失灵 | 接待"
+    },
+    {
+      "step": "day3:pick",
+      "picked": "repair:repair:小林同学"
+    },
+    {
+      "step": "day3:quote",
+      "kind": "repair",
+      "quote": 660,
+      "fit": 660,
+      "acceptRes": "按 ¥660 接单"
+    },
+    {
+      "step": "day3:pick",
+      "picked": "pc:gaming:王姐"
+    },
+    {
+      "step": "day3:quote",
+      "kind": "pc",
+      "quote": 6920,
+      "res": "按 ¥6920 接单"
+    },
+    {
+      "step": "day3:pick",
+      "picked": "pc:office:张总"
+    },
+    {
+      "step": "day3:quote",
+      "kind": "pc",
+      "quote": 4410,
+      "res": "按 ¥4410 接单"
+    },
+    {
+      "step": "day3:report",
+      "text": "第 3 天 · 打烊日报 | 3 单成交 · 0 单翻车 | +¥2249 | 营收 | ¥11990 | 成本 | ¥10001 | 小费 | ¥260 | 利润 | ¥2249 | 口碑 | 54 → 60（+6） | 事件影响 | 学生团 | 已处理 | 见当日经营 | 同行促销 | 已处理 | 见当日经营 | 评价：今天整体不错，客人反馈稳定。 | 最近 5 单 | 张总 | ¥4410 "
+    }
+  ],
+  "final": "第\n4\n天\n营业\n09:00\n阶段\n开店准备\n排队\n0\n现金\n¥17187\n口碑\n60\n开店准备\n\n房租 ¥800 · 水电 ¥200 · 库存检查已完成\n\n开门营业\n165\nFPS\n⚙ 设置"
+}

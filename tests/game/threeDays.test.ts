@@ -20,7 +20,7 @@ function runDay(state: DayState, day: number): DayState {
   s = dayReducer(s, { type: 'SETTLE_DONE' })
   s = dayReducer(s, { type: 'CLOSE_SHOP' })
   if (s.phase !== 'DayEndReport') throw new Error('should be DayEndReport, got ' + s.phase)
-  s = dayReducer(s, { type: 'END_SHOPPING' })
+  s = dayReducer(s, { type: 'START_SHOPPING' })
   return dayReducer(s, { type: 'NEXT_DAY' })
 }
 

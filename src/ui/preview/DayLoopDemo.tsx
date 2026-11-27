@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { rollEvents } from '../../data/events'
-import { createDayState, dayReducer, CLOSE_HOUR, OPEN_HOUR, type DayState } from '../../game/dayLoop'
+import { createDayState, dayReducer, type DayState } from '../../game/dayLoop'
 import { generateOrders, type Order } from '../../game/orders'
-import { pcQuoteFor } from '../../game/pricing'
+import { describeBuild, planPcOrder } from '../../game/pcOrder'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
@@ -14,6 +14,7 @@ import { FlopDrawer } from '../game/FlopDrawer'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
+import styles from './DayLoopDemo.module.css'
 
 const SHOP_ITEMS = [
   { id: 'bench', name: '工作台升级', desc: '装配时间 -10%，容错更高', price: 800 },
@@ -21,24 +22,7 @@ const SHOP_ITEMS = [
   { id: 'shelf', name: '货架扩容', desc: '库存上限 +4', price: 600 },
   { id: 'stock', name: '备件库存', desc: '常用配件补货，交期 -1 天', price: 500 },
 ]
-import { CPUS, GPUS, MEMS, MOTHERBOARDS, SSDS } from '../../data/parts'
-import { estimatePerf } from '../../sim/perf'
-import { evaluateAcceptance } from '../../sim/acceptance'
 
-const BUILD_PARTS = [
-  CPUS.find((p) => p.id === 'cpu-r5-7600')!,
-  GPUS.find((p) => p.id === 'gpu-rtx4060')!,
-  MOTHERBOARDS.find((p) => p.id === 'mb-b650m')!,
-  MEMS.find((p) => p.id === 'mem-16g-6000')!,
-  SSDS.find((p) => p.id === 'ssd-1t-pcie4')!,
-]
-const BUILD_COST = BUILD_PARTS.reduce((s, p) => s + p.price, 0)
-const PERF = estimatePerf(BUILD_PARTS[0] as never, BUILD_PARTS[1] as never, BUILD_PARTS[3] as never)
-import styles from './DayLoopDemo.module.css'
-
-const PARTS_COST = 5200
-
-/** 演示用固定维修单：走真实报价/拆机/结算规则，不依赖随机队列抽到 repair */
 const PRESET_REPAIR_ORDER: Order = {
   id: 'ord-2-repair',
   day: 1,
@@ -59,16 +43,18 @@ function readPresetStep(): string | null {
 
 export function DayLoopDemo() {
   const presetStep = useMemo(() => readPresetStep(), [])
+
   const [state, setState] = useState<DayState>(() => {
     const base = createDayState(1, 12600, 52, 1)
     if (presetStep === 'event') {
       return { ...base, phase: 'RandomEvent', events: rollEvents({ day: 1, reputation: 52, level: 1, cash: 12600 }, 1 * 977 + 13) }
     }
     if (presetStep === 'queue') {
-      return { ...base, phase: 'CustomerQueue', queue: generateOrders({ day: 1, reputation: 52 }).map((o) => o.customer) }
+      const qo = generateOrders({ day: 1, reputation: 52 })
+      return { ...base, phase: 'CustomerQueue', queue: qo.map((o) => o.customer), queueOrders: qo }
     }
     if (presetStep === 'repair') {
-      return { ...base, phase: 'CustomerQueue', queue: [PRESET_REPAIR_ORDER.customer] }
+      return { ...base, phase: 'CustomerQueue', queue: [PRESET_REPAIR_ORDER.customer], queueOrders: [PRESET_REPAIR_ORDER] }
     }
     if (presetStep === 'settle') {
       const order: Order = {
@@ -93,17 +79,35 @@ export function DayLoopDemo() {
         history: [{ id: 'h0', customer: order.customer.name, amount: 7540, status: 'paid' }],
       }
     }
+    const realDayStats = { income: 8780, cost: 7064, tips: 176, profit: 1892, served: 3, failed: 0 }
     if (presetStep === 'shop') {
-      return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
+      return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, purchases: [] }
     }
     if (presetStep === 'report') {
-      return { ...base, phase: 'DayEndReport', hour: 19, stats: { income: 15400, cost: 12100, tips: 220, profit: 3520, served: 2, failed: 0 }, reputation: 54 }
+      return {
+        ...base,
+        phase: 'DayEndReport',
+        clock: 19 * 60,
+        hour: 19,
+        stats: realDayStats,
+        reputation: 59,
+        events: rollEvents({ day: 1, reputation: 52, level: 1, cash: 12600 }, 1 * 977 + 13),
+        resolvedEvents: [],
+        history: [
+          { id: 'h0', customer: '张总', amount: 6920, status: 'paid' },
+          { id: 'h1', customer: '外卖小哥阿杰', amount: 1200, status: 'paid' },
+          { id: 'h2', customer: '小林同学', amount: 660, status: 'paid' },
+        ],
+      }
     }
     return base
   })
+
   const [repairGrade, setRepairGrade] = useState<ScreenGrade>('third')
   const [lastRepair, setLastRepair] = useState<RepairOutcome | null>(null)
   const [showFlops, setShowFlops] = useState(false)
+  const [shopMessage, setShopMessage] = useState<string | undefined>(undefined)
+
   const tutorialParam = useMemo(() => {
     if (typeof window === 'undefined') return null
     return new URLSearchParams(window.location.search).get('tutorial')
@@ -120,6 +124,7 @@ export function DayLoopDemo() {
     setTutorialDone(true)
     try { localStorage.setItem('it-shop:tutorial-done', '1') } catch { /* ignore */ }
   }
+
   const dispatch = (action: Parameters<typeof dayReducer>[1]) => setState((s) => dayReducer(s, action))
 
   useEffect(() => {
@@ -136,17 +141,21 @@ export function DayLoopDemo() {
     return generateOrders({ day: state.day, reputation: state.reputation })
   }, [presetStep, state.day, state.reputation])
   const customers = useMemo(() => orders.map((o) => o.customer), [orders])
+  const queueOrders = state.queueOrders?.length ? state.queueOrders : orders
 
   const openShop = () => {
+    const recentIds = state.recentEventIds?.length ? state.recentEventIds : state.events.map((e) => e.id)
     const next = dayReducer(state, { type: 'START_DAY' })
-    next.events = rollEvents({ day: next.day, reputation: next.reputation, level: next.level, cash: next.cash }, next.day * 977 + 13)
+    next.events = rollEvents({ day: next.day, reputation: next.reputation, level: next.level, cash: next.cash }, next.day * 977 + 13, recentIds)
+    next.recentEventIds = Array.from(new Set([...recentIds, ...next.events.map((e) => e.id)])).slice(-8)
     next.queue = customers
+    next.queueOrders = orders
     setState({ ...next })
   }
 
   const choose = (choiceId: string) => dispatch({ type: 'RESOLVE_EVENT', choiceId })
   const pick = (id: string) => {
-    const order = orders.find((o) => o.customer.id === id)
+    const order = orders.find((o) => o.customer.id === id) ?? queueOrders.find((o) => o.customer.id === id)
     if (order?.repair) setRepairGrade(order.repair.grade)
     dispatch({ type: 'PICK_CUSTOMER', customerId: id, order })
   }
@@ -157,10 +166,22 @@ export function DayLoopDemo() {
 
   const currentOrder = state.current?.order
   const repairInfo = currentOrder?.kind === 'repair' ? currentOrder.repair : undefined
-  const pcPricing = currentOrder
-    ? pcQuoteFor({ budget: currentOrder.budget, partsCost: PARTS_COST })
-    : { quote: 7540, profit: 2340, affordable: true, note: '演示报价' }
+  const pcPlan = currentOrder && currentOrder.kind !== 'repair' ? planPcOrder(currentOrder) : null
+  const pcPricing = pcPlan?.pricing ?? { quote: 7540, profit: 2340, affordable: true, note: '演示报价' }
   const pcQuote = pcPricing.quote
+
+  const deliverPc = (success: boolean) => {
+    const buildCost = pcPlan?.build?.cost ?? 5200
+    dispatch({
+      type: 'DELIVER',
+      success,
+      income: success ? pcQuote : Math.round(pcQuote * 0.6),
+      cost: buildCost,
+      tip: success ? 120 : 0,
+      flopKind: 'pc',
+      flopReason: success ? '验收未通过' : '整机验收未通过，返工',
+    })
+  }
 
   const overlay = () => {
     switch (state.phase) {
@@ -174,29 +195,54 @@ export function DayLoopDemo() {
           </div>
         )
       case 'RandomEvent':
-        return state.events.length ? <EventModal event={state.events[0]} onChoose={choose} /> : <div className={styles.card}><button onClick={openShop}>生成事件</button></div>
+        return state.events.length
+          ? <EventModal event={state.events.find((e) => !state.resolvedEvents.includes(e.id)) ?? state.events[0]} onChoose={choose} />
+          : <div className={styles.card}><button onClick={openShop}>生成事件</button></div>
       case 'CustomerQueue':
-        return <CustomerQueue customers={state.queue} orders={orders} day={state.day} reputation={state.reputation} onPick={pick} />
+        return (
+          <CustomerQueue
+            customers={state.queue}
+            orders={queueOrders}
+            day={state.day}
+            reputation={state.reputation}
+            onPick={pick}
+            onCloseShop={() => dispatch({ type: 'CLOSE_SHOP' })}
+          />
+        )
       case 'OrderQuote': {
         if (repairInfo) {
           const options = gradeOptions()
           const q = repairQuote({ grade: repairGrade })
+          const budget = currentOrder?.budget ?? 0
+          const overBudget = q.suggested > budget
+          const cheapestFit = options.find((o) => o.suggested <= budget)
           return (
             <div className={styles.card} data-tutorial="OrderQuote">
               <h2>换屏报价 · {state.current?.customer.name}</h2>
-              <p>手机：iPhone 13 · 故障：{repairInfo.fault} · 客户预算 ¥{currentOrder?.budget}</p>
+              <p>手机：iPhone 13 · 故障：{repairInfo.fault} · 客户预算 ¥{budget}</p>
               <div className={styles.gradeRow}>
                 {options.map((o) => (
                   <button key={o.grade} className={repairGrade === o.grade ? styles.gradeOn : styles.grade} onClick={() => setRepairGrade(o.grade)}>
                     <b>{o.label}</b>
                     <span>成本 ¥{o.partsCost}</span>
-                    <small>报 ¥{o.suggested}</small>
+                    <small>报 ¥{o.suggested} · 利润 ¥{o.profit}</small>
                   </button>
                 ))}
               </div>
-              <p>配件成本 ¥{q.partsCost} · 工费 ¥{q.labor} · 建议报价 ¥{q.suggested} · 预计利润 ¥{q.profit}{q.suggested > (currentOrder?.budget ?? 0) ? ' · 超出客户预算，选低一档或拒单' : ''}</p>
+              <p>配件成本 ¥{q.partsCost} · 工费 ¥{q.labor} · 建议报价 ¥{q.suggested} · 预计利润 ¥{q.profit}</p>
+              {overBudget && (
+                <p className={styles.warnLine}>
+                  客户预算 ¥{budget}，这档屏报价 ¥{q.suggested} 超了 ¥{q.suggested - budget}。
+                  {cheapestFit ? '客户能接受' + cheapestFit.label + '（报 ¥' + cheapestFit.suggested + '）。' : '连最便宜的屏都超预算，建议拒单。'}
+                </p>
+              )}
               <div className={styles.row}>
-                <button className={styles.primary} disabled={q.suggested > (currentOrder?.budget ?? 0)} onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: q.suggested, grade: repairGrade })}>按 ¥{q.suggested} 接单</button>
+                <button className={styles.primary} disabled={overBudget} onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: q.suggested, grade: repairGrade })}>
+                  {overBudget ? '超预算，接不了' : '按 ¥' + q.suggested + ' 接单'}
+                </button>
+                {overBudget && cheapestFit && (
+                  <button className={styles.primary} onClick={() => setRepairGrade(cheapestFit.grade)}>换{cheapestFit.label}</button>
+                )}
                 <button className={styles.ghost} onClick={() => dispatch({ type: 'REJECT_ORDER' })}>拒单</button>
               </div>
             </div>
@@ -205,10 +251,24 @@ export function DayLoopDemo() {
         return (
           <div className={styles.card} data-tutorial="OrderQuote">
             <h2>报价 · {state.current?.customer.name}</h2>
-            <p>配件成本 ¥{PARTS_COST} · 建议报价 ¥{pcQuote} · 客户预算 ¥{currentOrder?.budget ?? 8000} · 预计利润 ¥{pcPricing.profit}</p>
-            <p>{pcPricing.note}</p>
+            {pcPlan?.build ? (
+              <>
+                <p>推荐配置：{describeBuild(pcPlan.build)}</p>
+                <p>配件成本 ¥{pcPlan.build.cost} · 预计 {pcPlan.build.perf.fps1080} 帧 · 建议报价 ¥{pcQuote} · 客户预算 ¥{currentOrder?.budget ?? 8000}</p>
+                <p>预计利润 ¥{pcPricing.profit} · 验收 {pcPlan.report.results.filter((r) => r.passed).length}/{pcPlan.report.results.length} 项达标</p>
+              </>
+            ) : (
+              <p className={styles.warnLine}>{pcPlan?.reason ?? pcPricing.note}</p>
+            )}
+            <p>{pcPlan ? pcPlan.reason : pcPricing.note}</p>
             <div className={styles.row}>
-              <button className={styles.primary} disabled={!pcPricing.affordable} onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: pcQuote })}>按 ¥{pcQuote} 接单</button>
+              <button
+                className={styles.primary}
+                disabled={!pcPlan?.viable}
+                onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: pcQuote })}
+              >
+                {pcPlan?.viable ? '按 ¥' + pcQuote + ' 接单' : '这单接不了'}
+              </button>
               <button className={styles.ghost} onClick={() => dispatch({ type: 'REJECT_ORDER' })}>拒单</button>
             </div>
           </div>
@@ -240,21 +300,46 @@ export function DayLoopDemo() {
         return (
           <div className={styles.card} data-tutorial="Workbench">
             <h2>本单装配</h2>
-            <p>在 3D 工作台完成装配后点击这里继续。</p>
+            {pcPlan?.build ? (
+              <>
+                <p>配置：{describeBuild(pcPlan.build)}</p>
+                <p>配件成本 ¥{pcPlan.build.cost} · 预计 {pcPlan.build.perf.fps1080} 帧</p>
+                <p className={styles.hintLine}>3D 工作台可自由装配；这里按推荐配置直接完成装配。</p>
+              </>
+            ) : (
+              <p>在 3D 工作台完成装配后点击这里继续。</p>
+            )}
             <button className={styles.primary} onClick={() => dispatch({ type: 'FINISH_BUILD' })}>装配完成，进入交付</button>
           </div>
         )
-      case 'Delivery':
+      case 'Delivery': {
+        const results = pcPlan?.report.results ?? []
+        const allPass = results.length ? results.every((r) => r.passed) : true
         return (
           <div className={styles.card} data-tutorial="Delivery">
-            <h2>交付验收</h2>
-            <p>三条验收标准全部达标？</p>
+            <h2>交付验收 · {state.current?.customer.name}</h2>
+            {results.length > 0 ? (
+              <>
+                <ul className={styles.checkList}>
+                  {results.map((r) => (
+                    <li key={r.id} className={r.passed ? styles.okLine : styles.badLine}>
+                      {r.passed ? '✓' : '✗'} {r.label}：要求 {String(r.target)}，实际 {String(r.actual)}
+                    </li>
+                  ))}
+                </ul>
+                <p>{allPass ? '全部达标，可以放心交付。' : '有项目没达标，硬交付会翻车。'}</p>
+              </>
+            ) : (
+              <p>检查验收标准后再交付。</p>
+            )}
             <div className={styles.row}>
-              <button className={styles.primary} onClick={() => dispatch({ type: 'DELIVER', success: true, income: pcQuote, cost: PARTS_COST, tip: 120, flopKind: 'pc', flopReason: '验收未通过' })}>达标交付</button>
-              <button className={styles.danger} onClick={() => dispatch({ type: 'DELIVER', success: false, income: Math.round(pcQuote * 0.6), cost: PARTS_COST, tip: 0, flopKind: 'pc', flopReason: '验收未通过' })}>失败返工</button>
+              <button className={styles.primary} onClick={() => deliverPc(true)}>交付</button>
+              <button className={styles.danger} onClick={() => deliverPc(false)}>硬交付（翻车）</button>
             </div>
+            <p className={styles.hintLine}>「硬交付」用于演示翻车与翻车收藏，正常请点交付。</p>
           </div>
         )
+      }
       case 'OrderSettlement': {
         if (repairInfo && lastRepair) {
           return (
@@ -276,33 +361,20 @@ export function DayLoopDemo() {
           )
         }
         const quote = currentOrder?.quotedPrice ?? pcQuote
-        const criteria = currentOrder?.criteria?.length
-          ? currentOrder.criteria
-          : [
-              { id: 'fps', label: '1080p 游戏帧数', kind: 'fps1080' as const, target: 100 },
-              { id: 'budget', label: '整机预算', kind: 'budget' as const, target: 8000 },
-              { id: 'ssd', label: '固态容量', kind: 'storageGb' as const, target: 1000 },
-            ]
-        const report = evaluateAcceptance(criteria, {
-          fps1080: PERF.fps1080,
-          fps1440: PERF.fps1440,
-          quote,
-          budget: currentOrder?.budget ?? 8000,
-          storageGb: 1000,
-          formFactor: 'MATX',
-        })
-        const success = report.passed
+        const results = pcPlan?.report.results ?? []
+        const success = results.length ? results.every((r) => r.passed) : true
+        const buildCost = pcPlan?.build?.cost ?? 5200
         return (
           <SettlementOverlay
             success={success}
-            profit={quote + 120 - BUILD_COST}
+            profit={quote + (success ? 120 : 0) - buildCost}
             income={quote}
-            cost={BUILD_COST}
+            cost={buildCost}
             reputationBefore={state.reputation - (success ? 2 : -4)}
             reputationAfter={state.reputation}
             tip={success ? 120 : 0}
-            customerReaction={success ? '“帧数够、声音也小，下次还找你。”' : '“容量不够，得返工。”'}
-            criteria={report.results.map((r) => ({ id: r.id, label: r.label, target: String(r.target), actual: String(r.actual), passed: r.passed }))}
+            customerReaction={success ? '“帧数够、声音也小，下次还找你。”' : '“这配置不行，得返工。”'}
+            criteria={results.map((r) => ({ id: r.id, label: r.label, target: String(r.target), actual: String(r.actual), passed: r.passed }))}
             recentOrders={state.history}
             onCollect={() => dispatch({ type: 'SETTLE_DONE' })}
             onBack={() => setState({ ...state, phase: 'CustomerQueue' })}
@@ -326,7 +398,7 @@ export function DayLoopDemo() {
             review={state.stats.profit >= 0 ? '今天整体不错，客人反馈稳定。' : '今天亏了，明天注意报价与成本。'}
             recentOrders={state.history}
             nextPreview={'第 ' + (state.day + 1) + ' 天：可能有新事件，记得补库存。'}
-            onShop={() => dispatch({ type: 'END_SHOPPING' })}
+            onShop={() => dispatch({ type: 'START_SHOPPING' })}
           />
         )
       case 'ShopPhase':
@@ -334,8 +406,14 @@ export function DayLoopDemo() {
           <ShopScreen
             cash={state.cash}
             items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
-            onBuy={(id, price) => dispatch({ type: 'BUY', id, cost: price })}
-            onNextDay={() => dispatch({ type: 'NEXT_DAY' })}
+            message={shopMessage}
+            onBuy={(id, price) => {
+              if (state.cash < price) { setShopMessage('现金不够，先接单赚钱。'); return }
+              if (state.purchases.includes(id)) { setShopMessage('这个已经买过了。'); return }
+              setShopMessage('已购买：' + (SHOP_ITEMS.find((i) => i.id === id)?.name ?? id))
+              dispatch({ type: 'BUY', id, cost: price })
+            }}
+            onNextDay={() => { setShopMessage(undefined); dispatch({ type: 'NEXT_DAY' }) }}
           />
         )
       default:

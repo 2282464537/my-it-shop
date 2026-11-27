@@ -79,7 +79,6 @@ describe('3 天平衡模拟（PC + 手机各 2 单）', () => {
         s = dayReducer(s, { type: 'SETTLE_DONE' })
       }
       expect(s.phase).toBe('DayEndReport')
-      s = dayReducer(s, { type: 'END_SHOPPING' })
       s = dayReducer(s, { type: 'NEXT_DAY' })
     }
 

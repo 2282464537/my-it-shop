@@ -100,3 +100,16 @@
 - **性能模式**（`?quality=perf` 或设置面板）：DPR=1、关闭 SSAO/Bloom/Vignette、关闭实时阴影、ContactShadows 256；高画质保持 DPR ≤1.5、SSAO/Bloom、1024 阴影。
 - **自动画质**：连续约 3 秒低于 48fps 自动降档；稳定 10 秒以上才回升。设置里可强制高画质/性能模式。
 - 仍缺：真实集显（Intel/AMD APU）机器验证；目前只能按 124 calls / 18k tris 的保守预算推断，并在低端设备自动降档。
+## 11. 最终性能复核（2026-11-28，验收批次）
+
+同一环境再测三条路由，确认与上一批一致、无回归：
+
+| 路由 | min–max FPS | draw calls | triangles | 结论 |
+|---|---|---|---|---|
+| `?debug=1&ui=day&tutorial=0` | 165–165 | 124 | 18k | 远超 55fps 目标 |
+| `?debug=1&ui=placement&view=stage` | 165–165 | 49 | 2k | 远超目标 |
+| `?debug=1&ui=repair&view=stage` | 165–165 | 31 | 2k | 远超目标 |
+
+- 165 FPS 为本机刷新率封顶（未开 vsync，浏览器限幅），实际单帧渲染耗时远低于 16.7ms。
+- 三路由 draw calls / 三角面均在预算内（<140 / <250k），无需再降 DPR、阴影或后处理。
+- 仍**没有 Intel/AMD 集显**可测；按 124 calls / 18k tris 的预算与自动降档作为低端设备兜底，真机集显复核仍列入 Blocked。

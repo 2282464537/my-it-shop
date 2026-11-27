@@ -46,9 +46,13 @@ export interface DayState {
   reputation: number
   level: number
   queue: Customer[]
+  /** 与 queue 一一对应的真实订单（结算后同步移除，避免错位） */
+  queueOrders: Order[]
   current?: { customer: Customer; order: Order }
   events: ShopEvent[]
   resolvedEvents: string[]
+  /** 最近两天的事件 id，避免连续重复（跨天保留） */
+  recentEventIds: string[]
   priceModifier: number
   tipBonus: number
   stock: number
@@ -69,6 +73,7 @@ export type DayAction =
   | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
+  | { type: 'START_SHOPPING' }
   | { type: 'END_SHOPPING' }
   | { type: 'NEXT_DAY' }
   | { type: 'BUY'; id: string; cost: number }
@@ -78,7 +83,7 @@ const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
-    queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
+    queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     stats: { ...emptyStats },
   }
 }
@@ -110,7 +115,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
   switch (action.type) {
     case 'START_DAY': {
       const day = action.day ?? state.day
-      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -131,7 +136,10 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (state.clock >= CLOSE_MINUTES) return state
       const order: Order = { ...(state.current.order as Order), quotedPrice: action.quote }
       if (order.repair && action.grade) order.repair = { ...order.repair, grade: action.grade }
-      return { ...state, clock: Math.min(CLOSE_MINUTES, state.clock + 60), hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), current: { ...state.current, order }, phase: 'Workbench' }
+      // 手机换屏是半小时活，整机装配一小时：让两类单的单位时间收益接近
+      const minutes = order.kind === 'repair' ? 30 : 60
+      const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
+      return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { ...state.current, order }, phase: 'Workbench' }
     }
     case 'REJECT_ORDER': {
       return { ...state, current: undefined, phase: 'CustomerQueue' }
@@ -168,9 +176,13 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'SETTLE_DONE': {
       if (state.phase !== 'OrderSettlement') return state
       const served = state.current?.customer.id
+      const wasRepair = state.current?.order?.kind === 'repair'
       const queue = state.queue.filter((c) => c.id !== served)
+      const queueOrders = (state.queueOrders ?? []).filter((o) => o.customer.id !== served)
       const next = queue.length > 0 && state.clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
-      return { ...state, queue, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), clock: Math.min(CLOSE_MINUTES, state.clock + 60), phase: next }
+      const minutes = wasRepair ? 30 : 60
+      const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
+      return { ...state, queue, queueOrders, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), clock, phase: next }
     }
     case 'BUY': {
       if (state.cash < action.cost) return state
@@ -178,10 +190,11 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     }
     case 'CLOSE_SHOP':
       return { ...state, phase: 'DayEndReport' }
+    case 'START_SHOPPING':
+      return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
     case 'END_SHOPPING':
       return { ...state, phase: 'NextDay' }
     case 'NEXT_DAY': {
-      const nextQueueEmpty = state.queue.length === 0
       return {
         ...state,
         day: state.day + 1,
@@ -189,13 +202,14 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         hour: OPEN_HOUR,
         clock: OPEN_MINUTES,
         queue: [],
+        queueOrders: [],
         current: undefined,
         events: [],
         resolvedEvents: [],
+        recentEventIds: Array.from(new Set([...(state.recentEventIds ?? []), ...state.events.map((e) => e.id)])).slice(-8),
         priceModifier: 0,
         tipBonus: 0,
         stats: { ...emptyStats },
-        ...(nextQueueEmpty ? {} : {}),
       }
     }
     default:

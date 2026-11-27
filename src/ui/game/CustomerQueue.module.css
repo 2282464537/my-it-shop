@@ -21,3 +21,10 @@
   .panel li { padding: 8px; gap: 8px; }
   .pick { padding: 8px 12px; }
 }
+.name { display: flex; align-items: center; gap: 8px; }
+.kindPc, .kindRepair { font-size: 9px; padding: 2px 6px; border-radius: 999px; letter-spacing: 0.04em; font-weight: 400; }
+.kindPc { color: #d9c39a; border: 1px solid rgba(217, 195, 154, 0.4); background: rgba(217, 195, 154, 0.1); }
+.kindRepair { color: #8fb8d8; border: 1px solid rgba(143, 184, 216, 0.42); background: rgba(143, 184, 216, 0.12); }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.closeShop { flex: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.04); color: var(--text-dim); font-size: 10px; cursor: pointer; }
+.closeShop:hover { color: var(--text); border-color: rgba(231,180,106,0.5); }

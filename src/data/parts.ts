@@ -22,6 +22,8 @@ export const CPUS: CpuPart[] = [
 ]
 
 export const GPUS: GpuPart[] = [
+  { id: 'gpu-gtx1650', category: 'gpu', brand: 'NVIDIA', model: 'GeForce GTX 1650', price: 899, stock: 6, tdpW: 75, lengthMm: 170, heightMm: 110, thicknessMm: 35, connector: ['8pin'], pcieVer: 3, score: 18, vramGb: 4 },
+  { id: 'gpu-rx6600', category: 'gpu', brand: 'AMD', model: 'Radeon RX 6600', price: 1399, stock: 5, tdpW: 132, lengthMm: 200, heightMm: 115, thicknessMm: 40, connector: ['8pin'], pcieVer: 4, score: 32, vramGb: 8 },
   { id: 'gpu-rtx4060', category: 'gpu', brand: 'NVIDIA', model: 'GeForce RTX 4060', price: 2199, stock: 5, tdpW: 115, lengthMm: 200, heightMm: 112, thicknessMm: 40, connector: ['8pin'], pcieVer: 4, score: 42, vramGb: 8 },
   { id: 'gpu-rtx5070ti', category: 'gpu', brand: 'NVIDIA', model: 'GeForce RTX 5070 Ti', price: 6499, stock: 2, tdpW: 300, lengthMm: 304, heightMm: 137, thicknessMm: 61, connector: ['12vhpwr'], pcieVer: 5, score: 82, vramGb: 16 },
   { id: 'gpu-rtx5090', category: 'gpu', brand: 'NVIDIA', model: 'GeForce RTX 5090', price: 16999, stock: 1, tdpW: 575, lengthMm: 304, heightMm: 137, thicknessMm: 61, connector: ['12vhpwr'], pcieVer: 5, score: 100, vramGb: 32 },
