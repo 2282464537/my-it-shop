@@ -21,6 +21,9 @@ export const PHASE_ORDER: DayPhase[] = [
 
 export const OPEN_HOUR = 9
 export const CLOSE_HOUR = 21
+/** 分钟制营业时间：09:00 = 540，21:00 = 1260 */
+export const OPEN_MINUTES = OPEN_HOUR * 60
+export const CLOSE_MINUTES = CLOSE_HOUR * 60
 
 export interface DayStats {
   income: number
@@ -35,6 +38,8 @@ export interface DayState {
   day: number
   phase: DayPhase
   hour: number
+  /** 自 00:00 起的分钟数，09:00–21:00 营业 */
+  clock: number
   cash: number
   reputation: number
   level: number
@@ -65,7 +70,7 @@ const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0
 
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
-    day, phase: 'DayStart', hour: OPEN_HOUR, cash, reputation, level,
+    day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stock: 0,
     stats: { ...emptyStats },
   }
@@ -86,6 +91,7 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
     tipBonus: s.tipBonus + (effects.tipBonus ?? 0),
     stock: s.stock + (effects.stock ?? 0),
     hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
+    clock: Math.min(CLOSE_MINUTES, Math.max(OPEN_MINUTES, s.clock + (effects.hours ?? 0) * 60)),
   }
 }
 
@@ -97,7 +103,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
   switch (action.type) {
     case 'START_DAY': {
       const day = action.day ?? state.day
-      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -106,7 +112,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const next = applyEffects(state, choice.effects)
       const resolved = [...state.resolvedEvents, event.id]
       const done = next.events.every((e) => resolved.includes(e.id))
-      return { ...next, resolvedEvents: resolved, phase: done ? 'CustomerQueue' : 'RandomEvent', hour: next.hour + 1 }
+      return { ...next, resolvedEvents: resolved, phase: done ? 'CustomerQueue' : 'RandomEvent', hour: next.hour + 1, clock: Math.min(CLOSE_MINUTES, next.clock + 60) }
     }
     case 'PICK_CUSTOMER': {
       const customer = state.queue.find((c) => c.id === action.customerId)
@@ -115,7 +121,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     }
     case 'ACCEPT_ORDER': {
       if (!state.current) return state
-      return { ...state, current: { ...state.current, order: { ...(state.current.order as Order), quotedPrice: action.quote } as Order }, phase: 'Workbench' }
+      if (state.clock >= CLOSE_MINUTES) return state
+      return { ...state, clock: Math.min(CLOSE_MINUTES, state.clock + 60), hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), current: { ...state.current, order: { ...(state.current.order as Order), quotedPrice: action.quote } as Order }, phase: 'Workbench' }
     }
     case 'REJECT_ORDER': {
       return { ...state, current: undefined, phase: 'CustomerQueue' }
@@ -142,8 +149,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (state.phase !== 'OrderSettlement') return state
       const served = state.current?.customer.id
       const queue = state.queue.filter((c) => c.id !== served)
-      const next = queue.length > 0 && state.hour < CLOSE_HOUR ? 'CustomerQueue' : 'DayEndReport'
-      return { ...state, queue, current: undefined, hour: state.hour + 1, phase: next }
+      const next = queue.length > 0 && state.clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
+      return { ...state, queue, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor((state.clock + 60) / 60)), clock: Math.min(CLOSE_MINUTES, state.clock + 60), phase: next }
     }
     case 'CLOSE_SHOP':
       return { ...state, phase: 'DayEndReport' }

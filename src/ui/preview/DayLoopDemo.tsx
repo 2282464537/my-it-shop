@@ -5,6 +5,20 @@ import { generateOrders } from '../../game/orders'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
+import { SettlementOverlay } from '../panels/SettlementOverlay'
+import { CPUS, GPUS, MEMS, MOTHERBOARDS, SSDS } from '../../data/parts'
+import { estimatePerf } from '../../sim/perf'
+import { evaluateAcceptance } from '../../sim/acceptance'
+
+const BUILD_PARTS = [
+  CPUS.find((p) => p.id === 'cpu-r5-7600')!,
+  GPUS.find((p) => p.id === 'gpu-rtx4060')!,
+  MOTHERBOARDS.find((p) => p.id === 'mb-b650m')!,
+  MEMS.find((p) => p.id === 'mem-16g-6000')!,
+  SSDS.find((p) => p.id === 'ssd-1t-pcie4')!,
+]
+const BUILD_COST = BUILD_PARTS.reduce((s, p) => s + p.price, 0)
+const PERF = estimatePerf(BUILD_PARTS[0] as never, BUILD_PARTS[1] as never, BUILD_PARTS[3] as never)
 import styles from './DayLoopDemo.module.css'
 
 const PARTS_COST = 5200
@@ -94,14 +108,32 @@ export function DayLoopDemo() {
           </div>
         )
       case 'OrderSettlement': {
-        const profit = state.stats.profit
+        const quote = 7800
+        const report = evaluateAcceptance(
+          [
+            { id: 'fps', label: '1080p 游戏帧数', kind: 'fps1080', target: 100 },
+            { id: 'budget', label: '整机预算', kind: 'budget', target: 8000 },
+            { id: 'ssd', label: '固态容量', kind: 'storageGb', target: 1000 },
+          ],
+          { fps1080: PERF.fps1080, fps1440: PERF.fps1440, quote, budget: 8000, storageGb: 1000, formFactor: 'MATX' },
+        )
+        const success = report.passed
         return (
-          <div className={styles.card}>
-            <h2>单笔结算</h2>
-            <p className={styles.big}>{profit >= 0 ? '+' : '-'}¥{Math.abs(profit)}</p>
-            <p>成本 ¥{state.stats.cost} · 收入 ¥{state.stats.income} · 小费 ¥{state.stats.tips}</p>
-            <button className={styles.primary} onClick={() => dispatch({ type: 'SETTLE_DONE' })}>收款并继续</button>
-          </div>
+          <SettlementOverlay
+            success={success}
+            profit={quote + 120 - BUILD_COST}
+            income={quote}
+            cost={BUILD_COST}
+            reputationBefore={state.reputation - (success ? 2 : -4)}
+            reputationAfter={state.reputation}
+            tip={success ? 120 : 0}
+            customerReaction={success ? '“帧数够、声音也小，下次还找你。”' : '“容量不够，得返工。”'}
+            criteria={report.results.map((r) => ({ id: r.id, label: r.label, target: String(r.target), actual: String(r.actual), passed: r.passed }))}
+            recentOrders={[]}
+            onCollect={() => dispatch({ type: 'SETTLE_DONE' })}
+            onBack={() => setState({ ...state, phase: 'CustomerQueue' })}
+            onViewFlop={() => {}}
+          />
         )
       }
       case 'DayEndReport':

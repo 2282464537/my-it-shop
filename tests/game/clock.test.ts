@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { CLOSE_MINUTES, createDayState, dayReducer, type DayState } from '../../src/game/dayLoop'
+
+describe('营业时间线', () => {
+  it('开门 09:00，接单推进 1 小时', () => {
+    const s: DayState = createDayState(1)
+    const busy: DayState = { ...s, phase: 'OrderQuote', current: { customer: { id: 'c', name: 'A', type: 'student', patience: 50 }, order: {} as never } }
+    const after = dayReducer(busy, { type: 'ACCEPT_ORDER', quote: 7000 })
+    expect(after.clock).toBe(10 * 60)
+    expect(after.hour).toBe(10)
+  })
+
+  it('21:00 后不能接新单', () => {
+    const s: DayState = { ...createDayState(1), clock: CLOSE_MINUTES, hour: 21, phase: 'OrderQuote', current: { customer: { id: 'c', name: 'A', type: 'student', patience: 50 }, order: {} as never } }
+    expect(dayReducer(s, { type: 'ACCEPT_ORDER', quote: 7000 }).phase).toBe('OrderQuote')
+  })
+
+  it('事件 −1h 真正扣营业时间', () => {
+    const s: DayState = { ...createDayState(1), phase: 'RandomEvent', clock: 11 * 60, events: [{ id: 'e', title: 'x', description: 'x', weight: 1, choices: [{ id: 'slow', label: 'slow', effects: { hours: -1 } }] }] }
+    expect(dayReducer(s, { type: 'RESOLVE_EVENT', choiceId: 'slow' }).clock).toBe(11 * 60)
+  })
+})
