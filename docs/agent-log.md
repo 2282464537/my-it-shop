@@ -24,3 +24,6 @@
 | 2026-11-27 15:20 | Wave2 ui-panels 重试（step-5） | ui-panels-2 | stepfun-ai/step-5-preview | 默认（thinking always on） | 失败（无产出） | 连续 2 次失败 → 主 agent 接手 |
 | 2026-11-27 15:24 | Wave2 数据/规则（主 agent 接手） | lead | deepseek-v4.1-flash-1017 | max | 成功 | 25 件配件、perf/quote/acceptance/economy、45 测试全绿 |
 | 2026-11-27 15:25 | Wave2 UI 面板（主 agent 接手） | lead | deepseek-v4.1-flash-1017 | max | 成功 | OrderCard / QuoteDialog / AcceptancePanel / PanelLab（?ui=lab） |
+| 2026-11-27 15:51 | 交付结算弹层（minimax @ deep） | settlement-ui | minimaxai/minimax-m3.1-flash | deep | 失败（无产出） | 冒烟测试通过但真实任务未产出 → 主 agent 接手 |
+| 2026-11-27 15:52 | 交付结算弹层（主 agent） | lead | deepseek-v4.1-flash-1017 | max | 成功 | SettlementOverlay + ?ui=settlement |
+| 2026-11-27 15:53 | T4 步骤机 + 订单生成器 + 存档 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 53 测试全绿；?ui=assembly |

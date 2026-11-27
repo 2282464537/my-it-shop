@@ -114,3 +114,17 @@ it-shop/
 - 已完成：25 件配件（8 类）、perf/quote/acceptance/economy + 5 条兼容规则、45 个测试全绿、game store（zustand）。
 - UI：OrderCard / QuoteDialog / AcceptancePanel / PanelLab（`?ui=lab` 预览）。
 - 待办：订单生成器、日循环接线、装机步骤机（T4）、存档（IndexedDB）。
+## 10. T4 / 经营骨架进展（2026-11-27 15:57）
+
+- **T4 装机交互（第一版）**：槽位步骤机（主板→CPU→散热→内存→M.2→显卡→电源→自检）、前置步骤解锁、兼容性阻断、撤回、进度环；`?ui=assembly` 预览。
+- **订单生成器**：`src/game/orders.ts`，按口碑/天数/种子生成 2–5 单（办公/游戏/直播/工作站/维修），含预算、验收标准、需求文案；单测覆盖。
+- **存档**：`src/game/saves.ts`，IndexedDB 主 + localStorage 兜底 + 导出/导入 + schemaVersion；单测覆盖。
+- **交付结算**：`SettlementOverlay` 单弹层（大号利润、成本/收入/口碑三列、验收 target vs actual、客户反应、小费、口碑变化、主 CTA 收款并进下一天、次 CTA 退回工作台、失败红+翻车入口、最近 5 单台账、半透明 3D 背景）；`?ui=settlement`（`&fail=1` 看失败态）。
+- 测试 53 例全绿；build 通过。
+- 待办：3D 拖拽/吸附与装配动画、日循环接线、结算与真实订单/验收数据打通、翻车收藏持久化。
+
+### 子 agent 模型实测（用户提供 + 复测）
+- 可用且支持工具：nemotron-3.5-lightning-30b-a3b、mistral-large-4-1t-a52b、step-5-preview、minimax-m3.1-flash、laguna-xs-2.1。
+- 只审查/分析：nemotron-3-ultra-550b-a55b（tool=no）；看图：super-vl-120b。
+- 不作为快子 agent：kimi-k3.1-pro（15s 超时）；free 车道 429。
+- 本轮实际：minimax 冒烟测试通过，但真实任务失败；UI 由主 agent 完成。
