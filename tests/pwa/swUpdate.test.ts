@@ -13,7 +13,7 @@ describe('PWA 后台更新提示（T8）', () => {
   it('刷新前后 daySaves 的日状态能完整读回（不丢存档）', () => {
     const state = createDayState(7, 12345, 61, 2)
     state.readCards = ['k-screen']
-    state.flops = [{ id: 'f1', day: 6, customer: '王姐', kind: 'pc', reason: '验收未通过', loss: 300 }]
+    state.flops = [{ id: 'f1', day: 6, customer: '王姐', kind: 'pc', reason: '验收未通过', loss: 300, createdAt: 1 }]
     const back = deserializeDayState(serializeDayState(state))
     expect(back).not.toBeNull()
     expect(back!.day).toBe(7)
