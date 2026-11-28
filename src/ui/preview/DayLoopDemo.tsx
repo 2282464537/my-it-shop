@@ -22,6 +22,7 @@ import { StaffPanel } from '../game/StaffPanel'
 import { RecyclePanel } from '../game/RecyclePanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
+import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
 import styles from './DayLoopDemo.module.css'
@@ -201,7 +202,7 @@ export function DayLoopDemo() {
       return false
     }
   })
-  const tutorialEnabled = tutorialParam === '1' || (tutorialParam !== '0' && !tutorialDone)
+  const tutorialEnabled = shouldShowTutorial(tutorialParam, tutorialDone)
   const finishTutorial = () => {
     setTutorialDone(true)
     try { localStorage.setItem('it-shop:tutorial-done', '1') } catch { /* ignore */ }
