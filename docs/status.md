@@ -1,10 +1,11 @@
 # 项目状态（docs/status.md）
 
-更新时间：2026-11-28 11:20
+更新时间：2026-11-29 00:10
 
-## 当前状态（2026-11-28 两批收口）
-- **测试：278 例全绿**（46 个测试文件；第 4 批新增 10 例）
-- **类型/构建：**`tsc --noEmit` + `vite build` 已在本机真跑通过（JS 390.8 kB gzip / CSS 52.9 kB gzip）；master 基线 `c1335ad`
+## 当前状态（2026-11-28 第六班 · 第 5 批收口）
+- **测试：296 例全绿**（50 个测试文件；第 5 批新增 18 例）
+- **类型/构建：**`tsc --noEmit` + `vite build` 已在本机真跑通过（JS 396.3 kB gzip / CSS 56.3 kB gzip）；master 基线 `fd8f9e1`
+- **第 5 批完成：T19 暗病回收/验机 / T20 赌坏机盲盒 / T21 拆件卖 / T22 收口**（分支 `day/2026-11-28-batch5`，`merge --no-ff` 回 master；详见 `docs/shift-log-2026-11-28-batch5.md`）
 - **第 2 批完成：T6 ROI / T7 系统收益化 / T8 PWA 更新提示 / T9 收口**（详见 `docs/shift-log-2026-11-28-night2.md`）
 
 ## Done（phase 3 · 夜间批次 1：SKU 级库存）

@@ -8,8 +8,8 @@
 import { createDayState, type DayState } from './dayLoop'
 import { createStartingStock } from './inventory'
 
-/** 当前日循环存档版本：1 = phase 2，2 = phase 3，3 = 知识本，4 = 账期+结局，5 = 闲鱼/店内买家 */
-export const DAY_STATE_VERSION = 5
+/** 当前日循环存档版本：1 = phase 2，2 = phase 3，3 = 知识本，4 = 账期+结局，5 = 闲鱼/店内买家，6 = 暗病回收/验机 */
+export const DAY_STATE_VERSION = 6
 
 const DEFAULT_CASH = 12000
 const DEFAULT_REPUTATION = 50
@@ -69,6 +69,9 @@ export function migrateDayState(raw: unknown): DayState | null {
     inbound: Array.isArray(patch.inbound) ? patch.inbound : [],
     staff: Array.isArray(patch.staff) ? patch.staff : [],
     recycleStock: Array.isArray(patch.recycleStock) ? patch.recycleStock : [],
+    tradeInSellers: Array.isArray(patch.tradeInSellers) ? patch.tradeInSellers : base.tradeInSellers,
+    blindBoxes: Array.isArray(patch.blindBoxes) ? patch.blindBoxes : base.blindBoxes,
+    recycleParts: Array.isArray(patch.recycleParts) ? patch.recycleParts : [],
     milestoneClaims: Array.isArray(patch.milestoneClaims) ? patch.milestoneClaims : [],
     stats: isObj(patch.stats) ? (patch.stats as DayState['stats']) : base.stats,
   }

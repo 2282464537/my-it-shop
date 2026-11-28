@@ -20,6 +20,7 @@ import { ShopScreen } from '../game/ShopScreen'
 import { InventoryPanel } from '../game/InventoryPanel'
 import { StaffPanel } from '../game/StaffPanel'
 import { RecyclePanel } from '../game/RecyclePanel'
+import { TradeInPanel } from '../game/TradeInPanel'
 import { FleaMarketPanel } from '../fleamarket/FleaMarketPanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { EndingCard } from '../game/EndingCard'
@@ -27,6 +28,8 @@ import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
+import { blindBoxesForDay, inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
+import { buyUsed, disassembleUnit, listingById } from '../../game/recycle'
 import styles from './DayLoopDemo.module.css'
 
 const SHOP_ITEMS = [
@@ -55,6 +58,7 @@ function readPresetStep(): string | null {
 
 export function DayLoopDemo() {
   const presetStep = useMemo(() => readPresetStep(), [])
+  const focusPanel = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('focus')), [])
 
   const [state, setState] = useState<DayState>(() => {
     const base = createDayState(1, 12600, 52, 1)
@@ -166,6 +170,32 @@ export function DayLoopDemo() {
     const realDayStats = { income: 8780, cost: 7064, tips: 176, profit: 1892, served: 3, failed: 0 }
     if (presetStep === 'shop') {
       return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, purchases: [] }
+    }
+    if (presetStep === 'disassembly') {
+      const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
+      return { ...base, day: 3, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, cash: 9000, purchases: ['tools'], recycleStock: [unit] }
+    }
+    if (presetStep === 'parts') {
+      const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
+      const result = disassembleUnit(unit, 20261128, 3)
+      return { ...base, day: 3, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, cash: 9000, purchases: ['tools'], recycleParts: result.parts, recycleNotice: '拆件完成：' + result.parts.length + ' 件' + (result.stuckPartName ? '；' + result.stuckPartName + ' 砸手里' : '') + (result.damagedPartName ? '；' + result.damagedPartName + ' 拆坏' : '') + '。' }
+    }
+    if (presetStep === 'tradein') {
+      const sellers = tradeInSellersForDay(4, 20261128).map((s) => inspectSeller(s))
+      return {
+        ...base,
+        day: 4,
+        phase: 'ShopPhase',
+        clock: 19 * 60,
+        hour: 19,
+        cash: 9000,
+        reputation: 59,
+        stats: realDayStats,
+        purchases: ['tools'],
+        tradeInSellers: sellers,
+        blindBoxes: blindBoxesForDay(4, 20261128),
+        tradeInNotice: '验机完成：' + sellers[0].name + ' · ' + (sellers[0].faultKnown ? '见下方结果' : '未检出异常（仍有暗病风险）'),
+      }
     }
     if (presetStep === 'report') {
       return {
@@ -603,7 +633,19 @@ export function DayLoopDemo() {
       case 'ShopPhase':
         return (
           <div className={styles.shopStack}>
-          <ShopScreen
+          {(!focusPanel || focusPanel === 'tradein' || focusPanel === 'blindbox') && (
+            <TradeInPanel
+              cash={state.cash}
+              sellers={focusPanel === 'blindbox' ? [] : state.tradeInSellers ?? []}
+              blindBoxes={state.blindBoxes ?? []}
+              notice={focusPanel === 'blindbox' ? undefined : state.tradeInNotice}
+              section={focusPanel === 'blindbox' ? 'blindboxes' : 'all'}
+              onInspect={(sellerId) => dispatch({ type: 'INSPECT_TRADE_IN', sellerId })}
+              onOffer={(sellerId, offer) => dispatch({ type: 'OFFER_TRADE_IN', sellerId, offer })}
+              onBuyBlind={(boxId) => dispatch({ type: 'BUY_BLIND_BOX', boxId })}
+            />
+          )}
+          {(!focusPanel || focusPanel === 'shop') && <ShopScreen
             cash={state.cash}
             items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
             message={shopMessage}
@@ -614,31 +656,36 @@ export function DayLoopDemo() {
               dispatch({ type: 'BUY', id, cost: price })
             }}
             onNextDay={() => { setShopMessage(undefined); dispatch({ type: 'NEXT_DAY' }) }}
-          />
-          <InventoryPanel
+          />}
+          {(!focusPanel || focusPanel === 'inventory') && <InventoryPanel
             cash={state.cash}
             inventory={state.inventory}
             inbound={state.inbound}
             purchaseArrears={state.purchaseArrears ?? 0}
             day={state.day}
             onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
-          />
-          <StaffPanel
+          />}
+          {(!focusPanel || focusPanel === 'staff') && <StaffPanel
             cash={state.cash}
             staff={state.staff}
             day={state.day}
             reputation={state.reputation}
             onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
             onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
-          />
-          <RecyclePanel
+          />}
+          {(!focusPanel || focusPanel === 'recycle') && <RecyclePanel
             cash={state.cash}
             stock={state.recycleStock}
+            parts={state.recycleParts ?? []}
+            toolTier={state.purchases.includes('tools') ? 3 : 0}
+            notice={state.recycleNotice}
             onBuy={(listingId) => dispatch({ type: 'BUY_USED', listingId })}
             onRefurbish={(unitId) => dispatch({ type: 'REFURBISH', unitId })}
             onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
-          />
-          <FleaMarketPanel
+            onDisassemble={(unitId) => dispatch({ type: 'DISASSEMBLE', unitId, toolTier: state.purchases.includes('tools') ? 3 : 0 })}
+            onSellPart={(partId) => dispatch({ type: 'SELL_PART', partId })}
+          />}
+          {(!focusPanel || focusPanel === 'flea') && <FleaMarketPanel
             flea={state.flea}
             recycleStock={state.recycleStock}
             retailBuyers={state.retailBuyers}
@@ -649,7 +696,7 @@ export function DayLoopDemo() {
             onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
             onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
             onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
-          />
+          />}
           </div>
         )
       default:
