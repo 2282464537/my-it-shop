@@ -120,3 +120,187 @@ export function refurbDecision(unit: RecycledUnit): { worthIt: boolean; gain: nu
   if (gain > cost) return { worthIt: true, gain, cost, note: '修完能多卖 ¥' + gain + '，成本 ¥' + cost + '。' }
   return { worthIt: false, gain, cost, note: '修完只多卖 ¥' + gain + '，不够成本 ¥' + cost + '，直接转手更划算。' }
 }
+
+/* ==================== 拆件卖（T21 扩展，不改上面的既有常量/行为） ==================== */
+
+export interface DisassemblyPartSpec {
+  key: string
+  name: string
+  /** 部件权重；权重和 = 3，配合 0.35–0.45 的系数得到整机 110%–130% */
+  weight: number
+}
+
+export interface RecycledPart {
+  id: string
+  unitId: string
+  unitName: string
+  name: string
+  kind: RecycledKind
+  /** 能卖出去的价格 */
+  price: number
+  /** 砸手里 / 拆坏后的废品价 */
+  scrapValue: number
+  /** true = 卖不掉，只能按废品价出 */
+  unsellable: boolean
+  /** true = 拆坏了（与 20% 砸手分开记录） */
+  damaged: boolean
+}
+
+export interface DisassemblyPreview {
+  count: number
+  /** 预计总价（全部卖掉） */
+  totalExpected: number
+  totalMin: number
+  totalMax: number
+  salesCount: number
+  stuckChance: number
+  damageChance: number
+  minutes: number
+}
+
+export interface DisassemblyResult {
+  parts: RecycledPart[]
+  /** 全部卖掉时的总价（= 整机可售价 × 110%–130%） */
+  totalIfAllSold: number
+  /** 20% 砸手里的那件（没有则 undefined） */
+  stuckPartName?: string
+  /** 5%（工具越好越低）拆坏的那件 */
+  damagedPartName?: string
+  /** 拆件时显形的暗病 */
+  revealedFault?: HiddenFault
+  minutes: number
+}
+
+/** 整机 7 件（6–8 件区间内） */
+const PC_PART_WEIGHTS: DisassemblyPartSpec[] = [
+  { key: 'gpu', name: '显卡', weight: 1.0 },
+  { key: 'cpu', name: 'CPU', weight: 0.55 },
+  { key: 'ram', name: '内存', weight: 0.35 },
+  { key: 'ssd', name: '固态硬盘', weight: 0.25 },
+  { key: 'mb', name: '主板', weight: 0.45 },
+  { key: 'psu', name: '电源', weight: 0.25 },
+  { key: 'case', name: '机箱', weight: 0.15 },
+]
+
+/** 手机 5 件（4–5 件区间内） */
+const PHONE_PART_WEIGHTS: DisassemblyPartSpec[] = [
+  { key: 'screen', name: '屏幕总成', weight: 1.0 },
+  { key: 'mb', name: '主板', weight: 0.55 },
+  { key: 'battery', name: '电池', weight: 0.35 },
+  { key: 'camera', name: '摄像头', weight: 0.3 },
+  { key: 'shell', name: '外壳 / 配件', weight: 0.8 },
+]
+
+/** 显卡 6 件 */
+const GPU_PART_WEIGHTS: DisassemblyPartSpec[] = [
+  { key: 'board', name: '显卡 PCB / 核心', weight: 1.0 },
+  { key: 'cooler', name: '散热器', weight: 0.6 },
+  { key: 'fans', name: '风扇', weight: 0.35 },
+  { key: 'vram', name: '显存', weight: 0.45 },
+  { key: 'bracket', name: '挡板', weight: 0.2 },
+  { key: 'cable', name: '供电接口', weight: 0.4 },
+]
+
+export const DISASSEMBLY_TIME_MINUTES = 30
+export const DISASSEMBLY_STUCK_CHANCE = 0.2
+export const DISASSEMBLY_DAMAGE_BASE = 0.05
+export const DISASSEMBLY_DAMAGE_FLOOR = 0.02
+export const DISASSEMBLY_TOTAL_MIN = 1.1
+export const DISASSEMBLY_TOTAL_MAX = 1.3
+/** 单件 = 整机可售价 × 权重 × 这个系数区间（权重和 3 → 总价 110%–130%） */
+export const DISASSEMBLY_PART_FACTOR_MIN = 0.35
+export const DISASSEMBLY_PART_FACTOR_MAX = 0.45
+
+/** 拆坏概率：工具等级越高越低，最低 2% */
+export function disassemblyDamageChance(toolTier = 0): number {
+  const tier = Math.max(0, Math.floor(toolTier))
+  return Number(Math.max(DISASSEMBLY_DAMAGE_FLOOR, DISASSEMBLY_DAMAGE_BASE - 0.01 * tier).toFixed(2))
+}
+
+export function disassemblyPartsFor(kind: RecycledKind): DisassemblyPartSpec[] {
+  if (kind === 'phone') return PHONE_PART_WEIGHTS
+  if (kind === 'gpu') return GPU_PART_WEIGHTS
+  return PC_PART_WEIGHTS
+}
+
+/** 拆件预览：给玩家看预计总价 / 件数 / 次数 / 风险（不泄露这一台的具体结果） */
+export function disassemblyPreview(unit: RecycledUnit, toolTier = 0): DisassemblyPreview {
+  const whole = resalePrice(unit)
+  const specs = disassemblyPartsFor(unit.kind)
+  return {
+    count: specs.length,
+    totalExpected: Math.round(whole * 1.2),
+    totalMin: Math.round(whole * DISASSEMBLY_TOTAL_MIN),
+    totalMax: Math.round(whole * DISASSEMBLY_TOTAL_MAX),
+    salesCount: specs.length,
+    stuckChance: DISASSEMBLY_STUCK_CHANCE,
+    damageChance: disassemblyDamageChance(toolTier),
+    minutes: DISASSEMBLY_TIME_MINUTES,
+  }
+}
+
+function disassemblyRng(seed: number): () => number {
+  let t = seed >>> 0
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0
+    let r = Math.imul(t ^ (t >>> 15), 1 | t)
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** 用货架单位生成稳定的拆件种子（同一台机器重复预览/拆件结果一致） */
+export function disassemblySeed(unit: RecycledUnit): number {
+  let h = 2166136261
+  const text = unit.id + ':' + unit.boughtDay + ':' + unit.currentValue
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
+/**
+ * 拆件：单件 = 整机可售价 × 权重 × 0.35–0.45；全部卖掉总价 = 整机 110%–130%。
+ * 20% 某件砸手里；另有工具等级相关的拆坏概率。暗病会在拆件时显形（相关部件按废品计价）。
+ */
+export function disassembleUnit(unit: RecycledUnit, seed: number, toolTier = 0): DisassemblyResult {
+  const specs = disassemblyPartsFor(unit.kind)
+  const whole = resalePrice(unit)
+  const rng = disassemblyRng(seed)
+  const targetRate = DISASSEMBLY_TOTAL_MIN + rng() * (DISASSEMBLY_TOTAL_MAX - DISASSEMBLY_TOTAL_MIN)
+  const weightSum = specs.reduce((a, s) => a + s.weight, 0)
+  const factor = targetRate / weightSum
+  const prices = specs.map((s) => Math.round(whole * s.weight * factor))
+  const totalIfAllSold = Math.round(whole * targetRate)
+  // 四舍五入会把总价打偏几块钱；补到最后一件上，保证总价精确落在 110%–130%
+  prices[prices.length - 1] += totalIfAllSold - prices.reduce((a, b) => a + b, 0)
+
+  const stuckIdx = rng() < DISASSEMBLY_STUCK_CHANCE ? Math.floor(rng() * specs.length) : -1
+  const damageIdx = rng() < disassemblyDamageChance(toolTier) ? Math.floor(rng() * specs.length) : -1
+  const fault = unit.hiddenFault ?? 'none'
+  const faultKey = fault === 'board' ? (unit.kind === 'gpu' ? 'board' : 'mb') : fault === 'battery' ? 'battery' : fault === 'screen' ? 'screen' : ''
+  const faultIdx = faultKey ? specs.findIndex((s) => s.key === faultKey) : -1
+
+  const parts: RecycledPart[] = specs.map((spec, i) => {
+    const unsellable = i === stuckIdx || i === damageIdx || i === faultIdx
+    return {
+      id: unit.id + '-part-' + spec.key,
+      unitId: unit.id,
+      unitName: unit.name,
+      name: spec.name,
+      kind: unit.kind,
+      price: prices[i],
+      scrapValue: Math.max(1, Math.round(prices[i] * 0.1)),
+      unsellable,
+      damaged: i === damageIdx,
+    }
+  })
+
+  return {
+    parts,
+    totalIfAllSold,
+    stuckPartName: stuckIdx >= 0 ? specs[stuckIdx].name : undefined,
+    damagedPartName: damageIdx >= 0 ? specs[damageIdx].name : undefined,
+    revealedFault: fault === 'none' ? undefined : fault,
+    minutes: DISASSEMBLY_TIME_MINUTES,
+  }
+}
+

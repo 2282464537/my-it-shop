@@ -29,6 +29,7 @@ import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
 import { blindBoxesForDay, inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
+import { buyUsed, disassembleUnit, listingById } from '../../game/recycle'
 import styles from './DayLoopDemo.module.css'
 
 const SHOP_ITEMS = [
@@ -169,6 +170,15 @@ export function DayLoopDemo() {
     const realDayStats = { income: 8780, cost: 7064, tips: 176, profit: 1892, served: 3, failed: 0 }
     if (presetStep === 'shop') {
       return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, purchases: [] }
+    }
+    if (presetStep === 'disassembly') {
+      const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
+      return { ...base, day: 3, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, cash: 9000, purchases: ['tools'], recycleStock: [unit] }
+    }
+    if (presetStep === 'parts') {
+      const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
+      const result = disassembleUnit(unit, 20261128, 3)
+      return { ...base, day: 3, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, cash: 9000, purchases: ['tools'], recycleParts: result.parts, recycleNotice: '拆件完成：' + result.parts.length + ' 件' + (result.stuckPartName ? '；' + result.stuckPartName + ' 砸手里' : '') + (result.damagedPartName ? '；' + result.damagedPartName + ' 拆坏' : '') + '。' }
     }
     if (presetStep === 'tradein') {
       const sellers = tradeInSellersForDay(4, 20261128).map((s) => inspectSeller(s))
@@ -666,9 +676,14 @@ export function DayLoopDemo() {
           {(!focusPanel || focusPanel === 'recycle') && <RecyclePanel
             cash={state.cash}
             stock={state.recycleStock}
+            parts={state.recycleParts ?? []}
+            toolTier={state.purchases.includes('tools') ? 3 : 0}
+            notice={state.recycleNotice}
             onBuy={(listingId) => dispatch({ type: 'BUY_USED', listingId })}
             onRefurbish={(unitId) => dispatch({ type: 'REFURBISH', unitId })}
             onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
+            onDisassemble={(unitId) => dispatch({ type: 'DISASSEMBLE', unitId, toolTier: state.purchases.includes('tools') ? 3 : 0 })}
+            onSellPart={(partId) => dispatch({ type: 'SELL_PART', partId })}
           />}
           {(!focusPanel || focusPanel === 'flea') && <FleaMarketPanel
             flea={state.flea}

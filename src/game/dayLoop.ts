@@ -5,7 +5,7 @@ import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
 import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseCreditLimit, outstandingPurchase, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
 import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
-import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, type RecycledUnit } from './recycle'
+import { buyUsed, canRefurbish, decayValue, disassembleUnit, disassemblySeed, listingById, offerPrice, type RecycledPart, type RecycledUnit } from './recycle'
 import { HIDDEN_FAULT_LABELS, INSPECTION_FEE, INSPECTION_MINUTES, acceptTradeInOffer, applyRefurbish, blindBoxesForDay, canBuyBlindBox, inspectSeller, openBlindBox, realizedSalePrice, refurbQuote, tradeInSellersForDay, type BlindBoxListing, type TradeInSeller } from './tradeIn'
 import { milestoneForDay, milestoneProgress, rewardFor, stageReviewFor } from './story'
 import { makeListing, retailBuyersForDay, type FleaState, type RetailBuyer } from './fleamarket'
@@ -98,6 +98,10 @@ export interface DayState {
   tradeInSellers: TradeInSeller[]
   /** 今日回收市场的盲盒机（只标型号/外观） */
   blindBoxes: BlindBoxListing[]
+  /** 拆件货架（拆下来的配件，卖掉才变现） */
+  recycleParts: RecycledPart[]
+  /** 最近一次拆件 / 卖配件的反馈 */
+  recycleNotice?: string
   /** 最近一次来卖二手的反馈（验机结果 / 卖家走人 / 成交） */
   tradeInNotice?: string
   /** 闲鱼：上架 / 买家状态 / 小法庭经验（随日存档） */
@@ -126,6 +130,8 @@ export type DayAction =
   | { type: 'INSPECT_TRADE_IN'; sellerId: string }
   | { type: 'OFFER_TRADE_IN'; sellerId: string; offer: number }
   | { type: 'BUY_BLIND_BOX'; boxId: string }
+  | { type: 'DISASSEMBLE'; unitId: string; toolTier?: number }
+  | { type: 'SELL_PART'; partId: string }
   | { type: 'BUY_USED'; listingId: string }
   | { type: 'REFURBISH'; unitId: string }
   | { type: 'SELL_USED'; unitId: string }
@@ -155,7 +161,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
     totalProfit: 0, arrears: 0, purchaseArrears: 0, lastArrivalDue: 0, lastArrivalShortfall: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), flea: { listings: [], courtExp: 0 }, retailBuyers: retailBuyersForDay(day), milestoneClaims: [],
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), recycleParts: [], flea: { listings: [], courtExp: 0 }, retailBuyers: retailBuyersForDay(day), milestoneClaims: [],
     stats: { ...emptyStats },
   }
 }
@@ -235,7 +241,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const dueArrears = Math.max(0, arrivals.due - state.cash)
       const purchaseArrears = (state.purchaseArrears ?? 0) + dueArrears
       const reputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
-      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, stockUnits: (state.stockUnits ?? 0) + arrivals.units, cash: cashAfter, arrears: (state.arrears ?? 0) + dueArrears, purchaseArrears, lastArrivalDue: arrivals.due, lastArrivalShortfall: dueArrears, reputation, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), tradeInNotice: undefined, stats: { ...emptyStats } }
+      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, stockUnits: (state.stockUnits ?? 0) + arrivals.units, cash: cashAfter, arrears: (state.arrears ?? 0) + dueArrears, purchaseArrears, lastArrivalDue: arrivals.due, lastArrivalShortfall: dueArrears, reputation, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), recycleParts: [], recycleNotice: undefined, tradeInNotice: undefined, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -493,6 +499,36 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         tradeInNotice: '开盲盒：' + box.name + '（¥' + box.price + '）已入库，故障未知。',
       }
     }
+    case 'DISASSEMBLE': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit) return state
+      const result = disassembleUnit(unit, disassemblySeed(unit), action.toolTier ?? 0)
+      const clock = Math.min(CLOSE_MINUTES, state.clock + result.minutes)
+      const notes = ['拆件完成：' + result.parts.length + ' 件']
+      if (result.stuckPartName) notes.push(result.stuckPartName + ' 砸手里')
+      if (result.damagedPartName) notes.push(result.damagedPartName + ' 拆坏')
+      if (result.revealedFault) notes.push('暗病显形：' + HIDDEN_FAULT_LABELS[result.revealedFault])
+      return {
+        ...state,
+        recycleStock: (state.recycleStock ?? []).filter((u) => u.id !== unit.id),
+        recycleParts: [...(state.recycleParts ?? []), ...result.parts],
+        clock,
+        hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)),
+        recycleNotice: notes.join('；') + '。',
+      }
+    }
+    case 'SELL_PART': {
+      const part = (state.recycleParts ?? []).find((p) => p.id === action.partId)
+      if (!part) return state
+      const income = part.unsellable ? part.scrapValue : part.price
+      return {
+        ...state,
+        cash: state.cash + income,
+        totalProfit: (state.totalProfit ?? 0) + income,
+        recycleParts: (state.recycleParts ?? []).filter((p) => p.id !== part.id),
+        recycleNotice: '卖出 ' + part.name + '：¥' + income + (part.unsellable ? '（废品价）' : ''),
+      }
+    }
     case 'BUY_USED': {
       const listing = listingById(action.listingId)
       if (!listing) return state
@@ -557,6 +593,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         recycleStock: decayValue(state.recycleStock ?? [], 1),
         tradeInSellers: tradeInSellersForDay(state.day + 1),
         blindBoxes: blindBoxesForDay(state.day + 1),
+        recycleNotice: undefined,
         tradeInNotice: undefined,
         retailBuyers: retailBuyersForDay(state.day + 1),
         milestoneHit: undefined,
