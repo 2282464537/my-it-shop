@@ -241,3 +241,19 @@
 **说明**：这批由工程会话把任务交给子 agent `batch5-worker` 执行（它上下文接近上限），子 agent 从 `master fd8f9e1` 干净起步、按任务书完成，4 个任务分别对应 `9613122` / `bdb688d` / `ea7785d` / `0a9f2f8` 四个独立提交，**纪律这次守住了**。
 
 **已下发第 6 批 `docs/task-batch-6.md`**：买 —— 手机 App 外壳 + 采购 App（商品/下单/物流）+ 左栏瘦身。
+---
+
+## 2026-11-29 02:26 · 第 6 批复核：4/4 通过（独立复跑）
+
+| 项 | 干活的汇报 | 我的复核 |
+|---|---|---|
+| 测试 | 312 / 53 文件 | ✅ 自己跑：312 passed (53 files) |
+| 构建 | JS 400.17 kB gzip | ✅ 自己跑：`index-X_v-d9Yn.js` 400.17 kB gzip，CSS 11.96 kB gzip |
+| 分支 | merge `c24f33a` | ✅ HEAD c24f33a，工作树干净 |
+| T23 手机隔离 | 不依赖 three / 不读业务状态 | ✅ `PhoneShell.tsx` 只 import react / react-dom portal / phoneState / css，无 three、无 store |
+| T24 只走 BUY_SKU | 价格额度不重算 | ✅ `PurchaseApp.tsx` 注释与实现一致：下单只 dispatch BUY_SKU |
+| T25 左栏 | 1 屏不滚动 | ✅ 看图：左栏只剩一张「打烊·今日收尾」卡，右下角 💻电脑 / 📱手机 两个入口 |
+
+**说明**：收口后又补了两个 fix（`bc52b39` 手机挂 body 避免被 HUD 遮挡、`35dcfd3` 手机上移保留开关）——这说明截图验收起了作用，是好事。
+
+**已下发第 7 批 `docs/task-batch-7.md`**：流程 —— 委托/寄放制 + 便签纸 + 急单。**这是核心循环改造，风险最高的一批。**
