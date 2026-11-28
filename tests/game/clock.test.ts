@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { CLOSE_MINUTES, createDayState, dayReducer, type DayState } from '../../src/game/dayLoop'
 
 describe('营业时间线', () => {
-  it('开门 09:00，接单推进 1 小时', () => {
+  it('开门 09:00，接单登记 15 分钟；开工再按工时推进', () => {
     const s: DayState = createDayState(1)
     const busy: DayState = { ...s, phase: 'OrderQuote', current: { customer: { id: 'c', name: 'A', type: 'student', patience: 50 }, order: {} as never } }
-    const after = dayReducer(busy, { type: 'ACCEPT_ORDER', quote: 7000 })
-    expect(after.clock).toBe(10 * 60)
-    expect(after.hour).toBe(10)
+    const accepted = dayReducer(busy, { type: 'ACCEPT_ORDER', quote: 7000 })
+    expect(accepted.clock).toBe(9 * 60 + 15)
+    expect(accepted.phase).toBe('CustomerQueue')
+    const started = dayReducer(accepted, { type: 'START_COMMISSION', id: accepted.commissions[0].id })
+    expect(started.clock).toBe(10 * 60 + 15)
+    expect(started.hour).toBe(10)
   })
 
   it('21:00 后不能接新单', () => {

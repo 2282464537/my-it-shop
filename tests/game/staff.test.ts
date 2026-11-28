@@ -113,12 +113,15 @@ describe('员工系统', () => {
       type: 'PICK_CUSTOMER', customerId: o.customer.id, order: o,
     })
     const accepted = dayReducer(picked, { type: 'ACCEPT_ORDER', quote: 7000 })
-    expect(accepted.clock).toBe(picked.clock + 49)
+    expect(accepted.clock).toBe(picked.clock + 15)
+    const started = dayReducer(accepted, { type: 'START_COMMISSION', id: accepted.commissions[0].id })
+    expect(started.clock).toBe(picked.clock + 15 + 49)
 
     const noStaffAccepted = dayReducer(dayReducer({ ...s0, phase: 'CustomerQueue', queue: [o.customer], queueOrders: [o] }, {
       type: 'PICK_CUSTOMER', customerId: o.customer.id, order: o,
     }), { type: 'ACCEPT_ORDER', quote: 7000, })
-    expect(noStaffAccepted.clock).toBe(s0.clock + 60)
+    const noStaffStarted = dayReducer(noStaffAccepted, { type: 'START_COMMISSION', id: noStaffAccepted.commissions[0].id })
+    expect(noStaffStarted.clock).toBe(s0.clock + 15 + 60)
   })
 
   it('人才市场数据自洽：id 唯一、技能与日薪在合理区间', () => {
