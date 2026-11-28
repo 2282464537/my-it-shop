@@ -1,0 +1,23 @@
+.panel { width: min(980px, 100%); max-height: calc(100vh - 140px); overflow: auto; padding: 14px; border-radius: 14px; background: rgba(22,25,26,0.94); border: 1px solid rgba(255,235,205,0.14); color: var(--text); display: flex; flex-direction: column; gap: 10px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.head h2 { margin: 0; font-size: 15px; }
+.cash { font-size: 11px; color: #d9c39a; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.box { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,235,205,0.03); }
+.box h3 { margin: 0; font-size: 12px; color: #e7b46a; }
+.muted { margin: 0; font-size: 10px; color: var(--text-dim); line-height: 1.5; }
+.rowLabel { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim); }
+.rowLabel input { width: 100px; padding: 4px; background: rgba(255,235,205,0.06); color: var(--text); border: 1px solid var(--line); border-radius: 5px; }
+.primary, .small, .ghost { padding: 5px 8px; border-radius: 6px; font-size: 10px; cursor: pointer; border: 1px solid rgba(159,211,166,0.35); background: rgba(159,211,166,0.15); color: #d9f0dc; }
+.small { border-color: rgba(231,180,106,0.35); background: rgba(231,180,106,0.1); color: #f0d6a8; }
+.ghost { border-color: var(--line); background: transparent; color: var(--text-dim); }
+.listing, .buyer { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 10px; }
+.listing b, .buyer b { font-size: 11px; color: #f1e9dd; }
+.protect, .actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.protect select { padding: 3px; background: rgba(255,235,205,0.06); color: var(--text); border: 1px solid var(--line); border-radius: 5px; font-size: 10px; }
+.offer { padding: 6px; border-radius: 7px; background: rgba(231,180,106,0.06); display: flex; flex-direction: column; gap: 4px; }
+.offer p { margin: 0; font-size: 10px; }
+.warn { margin: 0; font-size: 10px; color: #e7b46a; }
+.court { padding: 8px; border-radius: 8px; border: 1px solid rgba(217,130,130,0.4); background: rgba(217,130,130,0.08); }
+.court p { margin: 0 0 5px; font-size: 11px; color: #d98282; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }

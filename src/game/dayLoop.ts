@@ -7,6 +7,7 @@ import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, 
 import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
 import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, refurbCost, refurbish, resalePrice, type RecycledUnit } from './recycle'
 import { milestoneForDay, milestoneProgress, rewardFor, stageReviewFor } from './story'
+import { makeListing, retailBuyersForDay, type FleaState, type RetailBuyer } from './fleamarket'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -92,6 +93,10 @@ export interface DayState {
   staff: Staff[]
   /** 二手回收货架（每天贬值） */
   recycleStock: RecycledUnit[]
+  /** 闲鱼：上架 / 买家状态 / 小法庭经验（随日存档） */
+  flea: FleaState
+  /** 今日店内买货顾客（与维修队列分开） */
+  retailBuyers: RetailBuyer[]
   /** 已经领过的主线节点奖励（避免重复发） */
   milestoneClaims: string[]
   /** 今天打烊时达成的节点（日报展示） */
@@ -121,6 +126,11 @@ export type DayAction =
   | { type: 'NEXT_DAY' }
   | { type: 'ACK_ENDING' }
   | { type: 'BUY'; id: string; cost: number }
+  | { type: 'SET_FLEA'; flea: FleaState }
+  | { type: 'FLEA_LIST'; unitId: string; askPrice: number }
+  | { type: 'FLEA_PHOTO'; listingId: string }
+  | { type: 'FLEA_SOLD'; listingId: string; income: number }
+  | { type: 'RETAIL_SOLD'; buyerId: string; unitId: string; price: number }
 
 const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0, failed: 0 }
 
@@ -135,7 +145,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
     totalProfit: 0, arrears: 0, purchaseArrears: 0, lastArrivalDue: 0, lastArrivalShortfall: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], flea: { listings: [], courtExp: 0 }, retailBuyers: retailBuyersForDay(day), milestoneClaims: [],
     stats: { ...emptyStats },
   }
 }
@@ -363,6 +373,47 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (!review) return state
       return { ...state, lastEnding: { ...review, day: state.day } }
     }
+    case 'SET_FLEA':
+      return { ...state, flea: action.flea }
+    case 'FLEA_LIST': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit) return state
+      if ((state.flea?.listings ?? []).some((l) => l.machineId === unit.id && l.status === 'active')) return state
+      return { ...state, flea: { ...state.flea, listings: [...(state.flea?.listings ?? []), makeListing(unit, action.askPrice, state.day)] } }
+    }
+    case 'FLEA_PHOTO': {
+      const listing = (state.flea?.listings ?? []).find((l) => l.id === action.listingId)
+      if (!listing || listing.photo || listing.status !== 'active' || state.cash < 20) return state
+      return {
+        ...state,
+        cash: state.cash - 20,
+        flea: { ...state.flea, listings: state.flea.listings.map((l) => (l.id === listing.id ? { ...l, photo: true } : l)) },
+      }
+    }
+    case 'FLEA_SOLD': {
+      const listing = (state.flea?.listings ?? []).find((l) => l.id === action.listingId)
+      if (!listing || listing.status !== 'active') return state
+      const unit = (state.recycleStock ?? []).find((u) => u.id === listing.machineId)
+      return {
+        ...state,
+        cash: state.cash + action.income,
+        totalProfit: (state.totalProfit ?? 0) + action.income,
+        recycleStock: (state.recycleStock ?? []).filter((u) => u.id !== listing.machineId),
+        flea: { ...state.flea, listings: state.flea.listings.map((l) => (l.id === listing.id ? { ...l, status: 'sold', soldDay: state.day, soldPrice: action.income } : l)) },
+      }
+    }
+    case 'RETAIL_SOLD': {
+      const buyer = (state.retailBuyers ?? []).find((b) => b.id === action.buyerId)
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!buyer || !unit) return state
+      return {
+        ...state,
+        cash: state.cash + action.price,
+        totalProfit: (state.totalProfit ?? 0) + action.price,
+        recycleStock: state.recycleStock.filter((u) => u.id !== action.unitId),
+        retailBuyers: state.retailBuyers.filter((b) => b.id !== action.buyerId),
+      }
+    }
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
     case 'END_SHOPPING':
@@ -444,6 +495,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         tipBonus: 0,
         stats: { ...emptyStats },
         recycleStock: decayValue(state.recycleStock ?? [], 1),
+        retailBuyers: retailBuyersForDay(state.day + 1),
         milestoneHit: undefined,
         lastCosts: undefined,
       }
