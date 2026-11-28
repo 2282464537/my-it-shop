@@ -216,3 +216,14 @@
 
 
 
+
+## 08:20 · 早班核实与并分支（由上一任总监执行）
+
+- 夜间批次实际已跑完：`night/2026-11-28` 共 **28 个提交**（phase 3：SKU 库存 / 员工 / 回收 / 主线 / 存档 v2 / 自适应画质 / 知识卡）
+- 实测 **233 测试全绿**（36 文件）、`tsc --noEmit` + `vite build` 通过（JS 383 KB gzip）
+- 已执行 `git merge --no-ff night/2026-11-28` → **master = f720021**，工作树干净
+- 夜间定时任务 `schedule-5f62dfa0` 已**暂停**（它每 30 分钟重复派活会造成重复开工）；需要再跑时用 `docs/next-shift-plan.md` 重新建
+- 新增 `docs/consultant-brief.md`：给 it-shop 工作区新开的顾问会话的启动材料
+
+**给顾问会话的第一句话**：读 `docs/consultant-brief.md` + `docs/director-playbook.md`，然后跑一遍 `corepack pnpm test && corepack pnpm build` 确认基线 233 绿。
+
