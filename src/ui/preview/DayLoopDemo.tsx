@@ -29,6 +29,7 @@ import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { PhoneShell, type PhoneAppDef } from '../phone/PhoneShell'
 import { isPhoneAppId, type PhoneAppId } from '../phone/phoneState'
+import { PurchaseApp } from '../phone/PurchaseApp'
 import { KnowledgeBook } from '../knowledge/KnowledgeBook'
 import { SettingsPanel } from '../settings/SettingsPanel'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
@@ -67,6 +68,7 @@ export function DayLoopDemo() {
   const phoneParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('phone')), [])
   const phoneInitialApp: PhoneAppId | null = isPhoneAppId(phoneParam) ? phoneParam : null
   const phoneInitialOpen = phoneParam === '1' || phoneInitialApp !== null
+  const phoneTabParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab')), [])
 
   const [state, setState] = useState<DayState>(() => {
     const base = createDayState(1, 12600, 52, 1)
@@ -178,6 +180,25 @@ export function DayLoopDemo() {
     const realDayStats = { income: 8780, cost: 7064, tips: 176, profit: 1892, served: 3, failed: 0 }
     if (presetStep === 'shop') {
       return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, purchases: [] }
+    }
+    if (presetStep === 'buy') {
+      return {
+        ...base,
+        day: 3,
+        phase: 'ShopPhase',
+        clock: 19 * 60,
+        hour: 19,
+        cash: 12600,
+        reputation: 59,
+        stats: realDayStats,
+        purchases: [],
+        inbound: [
+          { skuId: 'gpu-rtx4070s', units: 1, arriveDay: 6, expedited: false, dueAmount: 4299 },
+          { skuId: 'cpu-r5-7600', units: 1, arriveDay: 5, expedited: false, dueAmount: 1180 },
+          { skuId: 'mem-16g-6000', units: 2, arriveDay: 4, expedited: false, dueAmount: 658 },
+          { skuId: 'ssd-2t-pcie4', units: 2, arriveDay: 4, expedited: true, dueAmount: 2014 },
+        ],
+      }
     }
     if (presetStep === 'disassembly') {
       const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
@@ -717,7 +738,17 @@ export function DayLoopDemo() {
       id: 'purchase',
       label: '采购',
       icon: '🛒',
-      render: () => <div className={styles.phonePlaceholder}>采购 App 即将上线（T24）。</div>,
+      render: () => (
+        <PurchaseApp
+          day={state.day}
+          cash={state.cash}
+          inventory={state.inventory}
+          inbound={state.inbound}
+          purchaseArrears={state.purchaseArrears ?? 0}
+          onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
+          initialTab={phoneTabParam === 'logistics' ? 'logistics' : 'goods'}
+        />
+      ),
     },
     {
       id: 'flea',
