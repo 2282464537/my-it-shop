@@ -21,6 +21,8 @@ export interface InboundShipment {
   /** 到达日（含）：day >= arriveDay 时入库 */
   arriveDay: number
   expedited?: boolean
+  /** 到货时才付的采购款（账期；旧存档没有该字段按 0 处理） */
+  dueAmount?: number
 }
 
 export interface MissingPart {
@@ -150,8 +152,10 @@ export function purchaseUnitPrice(skuOrPart: string | Part, expedited = false): 
 export function addShipment(inbound: InboundShipment[], ship: InboundShipment): InboundShipment[] {
   const out = inbound.map((s) => ({ ...s }))
   const hit = out.find((s) => s.skuId === ship.skuId && s.arriveDay === ship.arriveDay && !!s.expedited === !!ship.expedited)
-  if (hit) hit.units += ship.units
-  else out.push({ ...ship })
+  if (hit) {
+    hit.units += ship.units
+    hit.dueAmount = (hit.dueAmount ?? 0) + (ship.dueAmount ?? 0)
+  } else out.push({ ...ship })
   return out
 }
 
@@ -160,15 +164,17 @@ export function receiveShipments(
   stock: StockMap,
   inbound: InboundShipment[],
   day: number,
-): { stock: StockMap; inbound: InboundShipment[]; received: InboundShipment[] } {
+): { stock: StockMap; inbound: InboundShipment[]; received: InboundShipment[]; due: number; units: number } {
   const received = inbound.filter((s) => s.arriveDay <= day)
-  if (received.length === 0) return { stock, inbound, received: [] }
+  if (received.length === 0) return { stock, inbound, received: [], due: 0, units: 0 }
   const nextStock = { ...stock }
   for (const s of received) nextStock[s.skuId] = stockOf(nextStock, s.skuId) + s.units
   return {
     stock: nextStock,
     inbound: inbound.filter((s) => s.arriveDay > day),
     received,
+    due: received.reduce((sum, s) => sum + (s.dueAmount ?? 0), 0),
+    units: received.reduce((sum, s) => sum + s.units, 0),
   }
 }
 

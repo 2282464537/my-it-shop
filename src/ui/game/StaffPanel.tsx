@@ -19,8 +19,7 @@ export function StaffPanel({ cash, staff, onHire, onFire }: StaffPanelProps) {
         <span className={styles.pay}>每日工资 ¥{payroll}</span>
       </header>
       <p className={styles.hint}>
-        技师缩短装机工时（现在 {assemblyMinutes(staff)} 分钟/台、换屏 {repairMinutes(staff)} 分钟）；
-        前台让没翻车的日子多 +1 口碑。工资每天打烊扣，欠薪和房租一样记欠款。
+        每名员工每天多 1 位顾客（前台招客 / 技师并行）；技师另缩短工时（现在 {assemblyMinutes(staff)} 分钟/台、换屏 {repairMinutes(staff)} 分钟），前台让没翻车的日子多 +1 口碑。工资每天打烊扣，欠薪和房租一样记欠款。
       </p>
 
       {staff.length > 0 && (

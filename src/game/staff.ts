@@ -52,6 +52,14 @@ export function frontdeskAcceptanceBonus(roster: Staff[]): number {
   return Math.round((skill / 100) * 0.05 * 1000) / 1000
 }
 
+/**
+ * 员工带来的每日额外客源：前台负责招客，技师并行处理（一天能同时处两单）。
+ * 每名员工 +1 位顾客；没有员工时为 0。
+ */
+export function staffExtraOrders(roster: Staff[]): number {
+  return Math.min(3, roster.length)
+}
+
 /** 每日工资合计 */
 export function dailyPayroll(roster: Staff[]): number {
   return roster.reduce((sum, m) => sum + m.dailyWage, 0)

@@ -50,7 +50,7 @@ export function InventoryPanel({ cash, inventory, inbound, day, onBuy }: Invento
         <h2>配件库存 / 补货</h2>
         <span className={styles.cash}>现金 ¥{cash}</span>
       </header>
-      <p className={styles.hint}>高端件空仓很正常：先下单等交期，急着交就加急（+12%，早 1 天）。</p>
+      <p className={styles.hint}>到货才付款（账期），在途不计库存费；高端件空仓很正常：先下单等交期，急着交就加急（+12%，早 1 天）。</p>
       <div className={styles.groups}>
         {groups.map((g) => (
           <details key={g.category} className={styles.group} open={g.onHand > 0 || g.inTransit.length > 0}>
