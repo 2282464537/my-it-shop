@@ -1,17 +1,21 @@
 import styles from './StaffPanel.module.css'
-import { STAFF_POOL, assemblyMinutes, dailyPayroll, repairMinutes, severanceFor, signingFeeFor, type Staff } from '../../game/staff'
+import { STAFF_POOL, assemblyMinutes, dailyPayroll, repairMinutes, severanceFor, signingFeeFor, staffExtraOrders, type Staff } from '../../game/staff'
+import { baseOrderCount, extraOrdersWasted } from '../../game/orders'
 
 export interface StaffPanelProps {
   cash: number
   staff: Staff[]
+  day: number
+  reputation: number
   onHire: (candidateId: string) => void
   onFire: (staffId: string) => void
 }
 
 const ROLE_LABEL: Record<string, string> = { technician: '技师', frontdesk: '前台' }
 
-export function StaffPanel({ cash, staff, onHire, onFire }: StaffPanelProps) {
+export function StaffPanel({ cash, staff, day, reputation, onHire, onFire }: StaffPanelProps) {
   const payroll = dailyPayroll(staff)
+  const wasted = extraOrdersWasted(baseOrderCount(day, reputation), staffExtraOrders(staff))
   return (
     <section className={styles.panel} aria-label="员工与工资" data-tutorial="Staff">
       <header className={styles.head}>
@@ -21,6 +25,7 @@ export function StaffPanel({ cash, staff, onHire, onFire }: StaffPanelProps) {
       <p className={styles.hint}>
         每名员工每天多 1 位顾客（前台招客 / 技师并行）；技师另缩短工时（现在 {assemblyMinutes(staff)} 分钟/台、换屏 {repairMinutes(staff)} 分钟），前台让没翻车的日子多 +1 口碑。工资每天打烊扣，欠薪和房租一样记欠款。
       </p>
+      {wasted && <p className={styles.warn}>客流已满（5 单上限），额外客源今天没生效。</p>}
 
       {staff.length > 0 && (
         <ul className={styles.list}>
