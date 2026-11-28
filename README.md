@@ -14,11 +14,16 @@ pnpm install
 pnpm dev            # http://127.0.0.1:5273
 pnpm build          # tsc --noEmit && vite build
 pnpm test           # Vitest（239 例）
+pnpm play           # 构建好之后一键起试玩服务（5178）
 ```
 
 构建产物约 1.31 MB JS（gzip 383 KB）+ 47.3 KB CSS（gzip 8.8 KB），远低于首屏 6 MB 预算。
 
 ## 怎么玩
+
+1. 打开 `http://127.0.0.1:5178/?ui=day&tutorial=1`（或运行 `corepack pnpm play`）。
+2. 点「开门营业」。
+3. 跟着首日引导走；不知道点什么，就点界面上亮着的按钮。
 
 | 入口 | 说明 |
 |---|---|
