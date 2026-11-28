@@ -19,7 +19,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     badge.id = 'sw-status'
     badge.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:80;padding:8px 12px;border-radius:8px;background:rgba(22,25,26,0.92);border:1px solid rgba(231,180,106,0.4);color:#e7b46a;font-size:11px;display:none;'
     document.body.appendChild(badge)
-    const show = (waiting: boolean) => {
+    let waitingWorker: ServiceWorker | null = null
+    const show = (waiting: boolean, worker?: ServiceWorker | null) => {
+      if (worker !== undefined) waitingWorker = worker
       const hasController = Boolean(navigator.serviceWorker.controller)
       badge.textContent = swStatusText(waiting, hasController)
       badge.style.display = debug ? 'block' : 'none'
@@ -36,7 +38,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       button.textContent = '刷新'
       button.style.cssText = 'margin-left:8px;padding:5px 10px;border-radius:6px;border:1px solid #e7b46a;background:rgba(231,180,106,.2);color:#f0d6a8;cursor:pointer;font-size:12px;'
       button.onclick = () => {
-        // 先让日循环把当前状态写入存档，再等一小会刷新，避免丢当天进度
+        // 通知 waiting 的 SW 接管，再让日循环把当前状态写入存档，等一小会刷新
+        waitingWorker?.postMessage({ type: 'SKIP_WAITING' })
         window.dispatchEvent(new Event('it-shop:flush-save'))
         window.setTimeout(() => window.location.reload(), 350)
       }
@@ -45,12 +48,12 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       document.body.appendChild(bar)
     }
     void navigator.serviceWorker.register('./sw.js').then((reg) => {
-      show(Boolean(reg.waiting))
+      show(Boolean(reg.waiting), reg.waiting)
       reg.addEventListener('updatefound', () => {
         const installing = reg.installing
         if (!installing) return
         installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed') show(Boolean(reg.waiting) || Boolean(navigator.serviceWorker.controller))
+          if (installing.state === 'installed') show(Boolean(reg.waiting) || Boolean(navigator.serviceWorker.controller), reg.waiting ?? installing)
         })
       })
       navigator.serviceWorker.addEventListener('controllerchange', () => {
