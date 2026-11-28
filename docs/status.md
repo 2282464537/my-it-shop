@@ -1,12 +1,36 @@
 # 项目状态（docs/status.md）
 
-更新时间：2026-11-29 00:10
+更新时间：2026-11-29 02:30
 
-## 当前状态（2026-11-28 第六班 · 第 5 批收口）
-- **测试：296 例全绿**（50 个测试文件；第 5 批新增 18 例）
-- **类型/构建：**`tsc --noEmit` + `vite build` 已在本机真跑通过（JS 396.3 kB gzip / CSS 56.3 kB gzip）；master 基线 `fd8f9e1`
+## 当前状态（2026-11-29 第七班 · 第 6 批收口）
+- **测试：312 例全绿**（53 个测试文件；第 6 批新增 16 例）
+- **类型/构建：**`tsc --noEmit` + `vite build` 已在本机真跑通过（JS 400.2 kB gzip / CSS 65.4 kB gzip）；master 基线 `07bb70b`
+- **第 6 批完成：T23 手机外壳 / T24 采购 App / T25 左栏瘦身+电脑端 / T26 收口**（分支 `day/2026-11-29-batch6`，`merge --no-ff` 回 master；详见 `docs/shift-log-2026-11-29-batch6.md`）
 - **第 5 批完成：T19 暗病回收/验机 / T20 赌坏机盲盒 / T21 拆件卖 / T22 收口**（分支 `day/2026-11-28-batch5`，`merge --no-ff` 回 master；详见 `docs/shift-log-2026-11-28-batch5.md`）
 - **第 2 批完成：T6 ROI / T7 系统收益化 / T8 PWA 更新提示 / T9 收口**（详见 `docs/shift-log-2026-11-28-night2.md`）
+
+## Done（第 6 批 · 买：手机 App 下单 + 快递物流）
+
+### T23 手机外壳 + App 启动器
+- 新组件 `src/ui/phone/PhoneShell.tsx`：右下角「📱 手机」悬浮按钮，滑出手机；Esc / 再点收起。
+- 主屏 4 个 App：采购 / 闲鱼 / 知识本 / 设置；闲鱼复用 `FleaMarketPanel`，知识本复用 `KnowledgeBook`，设置复用 `SettingsPanel`（都加了 embedded/compact 模式，没有复制组件）。
+- 尺寸 `min(380px, 100vw - 32px)` × `min(760px, 100vh - 80px)`，≤640px 全屏；PhoneShell 不依赖 Canvas/three、不读业务状态。
+- 手机状态（开/关、当前 App）只在 React + URL 参数里，**不入日存档**。
+
+### T24 采购 App：商品 / 下单 / 物流
+- `src/ui/phone/PurchaseApp.tsx`：品类折叠；每行型号/现价/交期/加急价/库存（有/无）；点行展开数量 1–5 + 加急，下单前显示「预计第 N 天到货」「届时应付 ¥X」。
+- 物流页每行运单号（确定性，如 SF1131-001）/ 状态（已下单 / 运输中 / 明天到 / 已到货）/ 到货日 / 应付金额；顶部固定未付款在途合计 + 赊账额度剩余（第 3 批口径）。
+- 下单只 dispatch `BUY_SKU`；价格、交期、额度全部调用 `src/game/inventory.ts` 既有函数，UI 不重算。
+- 纯逻辑测试 `tests/ui/phonePurchase.test.ts` 7 例（含 BUY_SKU 落库金额/到货日与 App 预估一致）。
+
+### T25 左栏瘦身 + 电脑端入口
+- 左栏只保留当天要做的事：顾客队列 / 报价 / 工作台 / 打烊日报；采购、闲鱼、员工、回收从手机/「💻 电脑」打开。
+- 新增 `src/ui/desktop/ComputerShell.tsx`：电脑窗口，App 为采购 / 闲鱼 / 员工 / 回收；采购与手机同一组件、同一份 `DayState.inbound`。
+- 打烊后左栏只剩「今日收尾」卡：现金、库存、明天固定成本、手机/电脑提示、「收工进入下一天」。
+- 1440×900 实测：左栏滚动高度 = 可视高度 = 212px（不需要滚动）。
+
+### T26 收口
+- `--no-ff` 合回 master；本日志 + 截图；测试 296→312（+16），构建通过。
 
 ## Done（phase 3 · 夜间批次 1：SKU 级库存）
 

@@ -10,7 +10,7 @@ export interface InstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose: () => void; installPrompt: InstallPrompt | null; onInstalled: () => void }) {
+export function SettingsPanel({ onClose, installPrompt, onInstalled, embedded = false }: { onClose: () => void; installPrompt: InstallPrompt | null; onInstalled: () => void; embedded?: boolean }) {
   const s = useSettings()
   const closeRef = useRef<HTMLButtonElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -79,9 +79,8 @@ export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose
     onInstalled()
   }
 
-  return (
-    <div className={styles.scrim} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-label="游戏设置">
+  const panel = (
+    <section className={embedded ? styles.panel + ' ' + styles.embedded : styles.panel} role="dialog" aria-modal={!embedded} aria-label="游戏设置">
         <header className={styles.head}>
           <h2>设置</h2>
           <button ref={closeRef} className={styles.close} onClick={onClose} aria-label="关闭设置">关闭</button>
@@ -174,7 +173,12 @@ export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose
             <p className={styles.hint}>安装后可离线打开主界面；存档保存在本机。</p>
           </div>
         )}
-      </section>
+    </section>
+  )
+  if (embedded) return panel
+  return (
+    <div className={styles.scrim} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      {panel}
     </div>
   )
 }

@@ -16,8 +16,6 @@ import { TopBar } from '../game/TopBar'
 import { loadDayState, saveDayState } from '../../game/daySaves'
 import { SettlementOverlay } from '../panels/SettlementOverlay'
 import { ReportScreen } from '../game/ReportScreen'
-import { ShopScreen } from '../game/ShopScreen'
-import { InventoryPanel } from '../game/InventoryPanel'
 import { StaffPanel } from '../game/StaffPanel'
 import { RecyclePanel } from '../game/RecyclePanel'
 import { TradeInPanel } from '../game/TradeInPanel'
@@ -27,6 +25,13 @@ import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
+import { PhoneShell, type PhoneAppDef } from '../phone/PhoneShell'
+import { isPhoneAppId, type PhoneAppId } from '../phone/phoneState'
+import { PurchaseApp } from '../phone/PurchaseApp'
+import { ComputerShell, isComputerAppId, type ComputerAppDef, type ComputerAppId } from '../desktop/ComputerShell'
+import { leftRailFor } from '../layout/leftRail'
+import { KnowledgeBook } from '../knowledge/KnowledgeBook'
+import { SettingsPanel } from '../settings/SettingsPanel'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
 import { blindBoxesForDay, inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
 import { buyUsed, disassembleUnit, listingById } from '../../game/recycle'
@@ -59,6 +64,21 @@ function readPresetStep(): string | null {
 export function DayLoopDemo() {
   const presetStep = useMemo(() => readPresetStep(), [])
   const focusPanel = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('focus')), [])
+  // 手机 UI 状态只在 URL 里给截图/演示用，不入日存档
+  const phoneParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('phone')), [])
+  const phoneInitialApp: PhoneAppId | null = isPhoneAppId(phoneParam) ? phoneParam : null
+  const phoneInitialOpen = phoneParam === '1' || phoneInitialApp !== null
+  const phoneTabParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab')), [])
+  const computerParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('computer')), [])
+  // 旧截图参数 focus=... 继续可用：自动打开对应的电脑 App
+  const focusComputerApp: ComputerAppId | null =
+    focusPanel === 'flea' ? 'flea'
+    : focusPanel === 'staff' ? 'staff'
+    : focusPanel === 'tradein' || focusPanel === 'blindbox' || focusPanel === 'recycle' ? 'recycle'
+    : focusPanel === 'shop' || focusPanel === 'inventory' ? 'purchase'
+    : null
+  const computerInitialApp: ComputerAppId | null = isComputerAppId(computerParam) ? computerParam : focusComputerApp
+  const computerInitialOpen = computerParam === '1' || computerInitialApp !== null
 
   const [state, setState] = useState<DayState>(() => {
     const base = createDayState(1, 12600, 52, 1)
@@ -170,6 +190,25 @@ export function DayLoopDemo() {
     const realDayStats = { income: 8780, cost: 7064, tips: 176, profit: 1892, served: 3, failed: 0 }
     if (presetStep === 'shop') {
       return { ...base, phase: 'ShopPhase', clock: 19 * 60, hour: 19, stats: realDayStats, reputation: 59, purchases: [] }
+    }
+    if (presetStep === 'buy') {
+      return {
+        ...base,
+        day: 3,
+        phase: 'ShopPhase',
+        clock: 19 * 60,
+        hour: 19,
+        cash: 12600,
+        reputation: 59,
+        stats: realDayStats,
+        purchases: [],
+        inbound: [
+          { skuId: 'gpu-rtx4070s', units: 1, arriveDay: 6, expedited: false, dueAmount: 4299 },
+          { skuId: 'cpu-r5-7600', units: 1, arriveDay: 5, expedited: false, dueAmount: 1180 },
+          { skuId: 'mem-16g-6000', units: 2, arriveDay: 4, expedited: false, dueAmount: 658 },
+          { skuId: 'ssd-2t-pcie4', units: 2, arriveDay: 4, expedited: true, dueAmount: 2014 },
+        ],
+      }
     }
     if (presetStep === 'disassembly') {
       const unit = buyUsed(listingById('used-pc-gaming')!, 3, 0)
@@ -632,48 +671,156 @@ export function DayLoopDemo() {
         )
       case 'ShopPhase':
         return (
-          <div className={styles.shopStack}>
-          {(!focusPanel || focusPanel === 'tradein' || focusPanel === 'blindbox') && (
-            <TradeInPanel
-              cash={state.cash}
-              sellers={focusPanel === 'blindbox' ? [] : state.tradeInSellers ?? []}
-              blindBoxes={state.blindBoxes ?? []}
-              notice={focusPanel === 'blindbox' ? undefined : state.tradeInNotice}
-              section={focusPanel === 'blindbox' ? 'blindboxes' : 'all'}
-              onInspect={(sellerId) => dispatch({ type: 'INSPECT_TRADE_IN', sellerId })}
-              onOffer={(sellerId, offer) => dispatch({ type: 'OFFER_TRADE_IN', sellerId, offer })}
-              onBuyBlind={(boxId) => dispatch({ type: 'BUY_BLIND_BOX', boxId })}
-            />
-          )}
-          {(!focusPanel || focusPanel === 'shop') && <ShopScreen
+          <div className={styles.afterHours} data-tutorial="ShopPhase">
+            <header className={styles.afterHead}>
+              <h2>打烊 · 今日收尾</h2>
+              <span className={styles.afterCash}>现金 ¥{state.cash}</span>
+            </header>
+            <p>库存 {state.stockUnits ?? 0} 件 · 明天固定成本 ¥{fixedCostsFor(state.day + 1, state.level).total}</p>
+            <p className={styles.afterHint}>采购 / 闲鱼 / 员工 / 回收 已收进设备：</p>
+            <p className={styles.afterHint}>📱 手机（右下角）：采购 · 闲鱼 · 知识本 · 设置</p>
+            <p className={styles.afterHint}>💻 电脑（右下角）：采购 · 闲鱼 · 员工 · 回收</p>
+            <button className={styles.primary} onClick={() => { setShopMessage(undefined); dispatch({ type: 'NEXT_DAY' }) }}>收工，进入下一天</button>
+          </div>
+        )
+      default:
+        return null
+    }
+  }
+
+  const shopItems = SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))
+  const buyUpgrade = (id: string, price: number) => {
+    if (state.cash < price) { setShopMessage('现金不够，先接单赚钱。'); return }
+    if (state.purchases.includes(id)) { setShopMessage('这个已经买过了。'); return }
+    setShopMessage('已购买：' + (SHOP_ITEMS.find((i) => i.id === id)?.name ?? id))
+    dispatch({ type: 'BUY', id, cost: price })
+  }
+
+  const phoneApps: PhoneAppDef[] = [
+    {
+      id: 'purchase',
+      label: '采购',
+      icon: '🛒',
+      render: () => (
+        <PurchaseApp
+          day={state.day}
+          cash={state.cash}
+          inventory={state.inventory}
+          inbound={state.inbound}
+          purchaseArrears={state.purchaseArrears ?? 0}
+          onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
+          shopItems={shopItems}
+          shopMessage={shopMessage}
+          onBuyUpgrade={buyUpgrade}
+          initialTab={phoneTabParam === 'logistics' ? 'logistics' : phoneTabParam === 'upgrade' ? 'upgrade' : 'goods'}
+        />
+      ),
+    },
+    {
+      id: 'flea',
+      label: '闲鱼',
+      icon: '🐟',
+      render: () => (
+        <FleaMarketPanel
+          compact
+          flea={state.flea}
+          recycleStock={state.recycleStock}
+          retailBuyers={state.retailBuyers}
+          day={state.day}
+          cash={state.cash}
+          onList={(unitId, askPrice) => dispatch({ type: 'FLEA_LIST', unitId, askPrice })}
+          onPhoto={(listingId) => dispatch({ type: 'FLEA_PHOTO', listingId })}
+          onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
+          onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
+          onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
+        />
+      ),
+    },
+    {
+      id: 'knowledge',
+      label: '知识本',
+      icon: '📚',
+      render: () => <KnowledgeBook embedded />,
+    },
+    {
+      id: 'settings',
+      label: '设置',
+      icon: '⚙️',
+      render: ({ home }) => <SettingsPanel embedded onClose={home} installPrompt={null} onInstalled={() => {}} />,
+    },
+  ]
+
+  const computerApps: ComputerAppDef[] = [
+    {
+      id: 'purchase',
+      label: '采购',
+      icon: '🛒',
+      render: () => (
+        <PurchaseApp
+          day={state.day}
+          cash={state.cash}
+          inventory={state.inventory}
+          inbound={state.inbound}
+          purchaseArrears={state.purchaseArrears ?? 0}
+          onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
+          shopItems={shopItems}
+          shopMessage={shopMessage}
+          onBuyUpgrade={buyUpgrade}
+          initialTab={phoneTabParam === 'logistics' ? 'logistics' : phoneTabParam === 'upgrade' ? 'upgrade' : 'goods'}
+        />
+      ),
+    },
+    {
+      id: 'flea',
+      label: '闲鱼',
+      icon: '🐟',
+      render: () => (
+        <FleaMarketPanel
+          flea={state.flea}
+          recycleStock={state.recycleStock}
+          retailBuyers={state.retailBuyers}
+          day={state.day}
+          cash={state.cash}
+          onList={(unitId, askPrice) => dispatch({ type: 'FLEA_LIST', unitId, askPrice })}
+          onPhoto={(listingId) => dispatch({ type: 'FLEA_PHOTO', listingId })}
+          onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
+          onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
+          onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
+        />
+      ),
+    },
+    {
+      id: 'staff',
+      label: '员工',
+      icon: '👥',
+      render: () => (
+        <StaffPanel
+          cash={state.cash}
+          staff={state.staff}
+          day={state.day}
+          reputation={state.reputation}
+          onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
+          onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
+        />
+      ),
+    },
+    {
+      id: 'recycle',
+      label: '回收',
+      icon: '♻️',
+      render: () => (
+        <div className={styles.computerStack}>
+          <TradeInPanel
             cash={state.cash}
-            items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
-            message={shopMessage}
-            onBuy={(id, price) => {
-              if (state.cash < price) { setShopMessage('现金不够，先接单赚钱。'); return }
-              if (state.purchases.includes(id)) { setShopMessage('这个已经买过了。'); return }
-              setShopMessage('已购买：' + (SHOP_ITEMS.find((i) => i.id === id)?.name ?? id))
-              dispatch({ type: 'BUY', id, cost: price })
-            }}
-            onNextDay={() => { setShopMessage(undefined); dispatch({ type: 'NEXT_DAY' }) }}
-          />}
-          {(!focusPanel || focusPanel === 'inventory') && <InventoryPanel
-            cash={state.cash}
-            inventory={state.inventory}
-            inbound={state.inbound}
-            purchaseArrears={state.purchaseArrears ?? 0}
-            day={state.day}
-            onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
-          />}
-          {(!focusPanel || focusPanel === 'staff') && <StaffPanel
-            cash={state.cash}
-            staff={state.staff}
-            day={state.day}
-            reputation={state.reputation}
-            onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
-            onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
-          />}
-          {(!focusPanel || focusPanel === 'recycle') && <RecyclePanel
+            sellers={state.tradeInSellers ?? []}
+            blindBoxes={state.blindBoxes ?? []}
+            notice={state.tradeInNotice}
+            section="all"
+            onInspect={(sellerId) => dispatch({ type: 'INSPECT_TRADE_IN', sellerId })}
+            onOffer={(sellerId, offer) => dispatch({ type: 'OFFER_TRADE_IN', sellerId, offer })}
+            onBuyBlind={(boxId) => dispatch({ type: 'BUY_BLIND_BOX', boxId })}
+          />
+          <RecyclePanel
             cash={state.cash}
             stock={state.recycleStock}
             parts={state.recycleParts ?? []}
@@ -684,30 +831,18 @@ export function DayLoopDemo() {
             onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
             onDisassemble={(unitId) => dispatch({ type: 'DISASSEMBLE', unitId, toolTier: state.purchases.includes('tools') ? 3 : 0 })}
             onSellPart={(partId) => dispatch({ type: 'SELL_PART', partId })}
-          />}
-          {(!focusPanel || focusPanel === 'flea') && <FleaMarketPanel
-            flea={state.flea}
-            recycleStock={state.recycleStock}
-            retailBuyers={state.retailBuyers}
-            day={state.day}
-            cash={state.cash}
-            onList={(unitId, askPrice) => dispatch({ type: 'FLEA_LIST', unitId, askPrice })}
-            onPhoto={(listingId) => dispatch({ type: 'FLEA_PHOTO', listingId })}
-            onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
-            onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
-            onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
-          />}
-          </div>
-        )
-      default:
-        return null
-    }
-  }
+          />
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className={styles.wrap}>
       <TopBar day={state.day} hour={state.hour} phase={state.phase} queueCount={state.queue.length} cash={state.cash} reputation={state.reputation} />
-      <div className={styles.center}>{overlay()}</div>
+      <div className={styles.center} data-left-rail={leftRailFor(state.phase) ?? 'none'}>{overlay()}</div>
+      <PhoneShell apps={phoneApps} initialOpen={phoneInitialOpen} initialApp={phoneInitialApp} />
+      <ComputerShell apps={computerApps} initialOpen={computerInitialOpen} initialApp={computerInitialApp} />
       <TutorialCoach phase={state.phase} enabled={tutorialEnabled} onFinish={finishTutorial} />
       <FlopDrawer records={state.flops ?? []} open={showFlops} onClose={() => setShowFlops(false)} />
     </div>

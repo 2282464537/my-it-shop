@@ -8,7 +8,7 @@ import styles from './KnowledgeBook.module.css'
 /**
  * 知识本（T3b）：13 张卡按标签分组浏览，点开即已读；已读集合存进日存档 readCards。
  */
-export function KnowledgeBook() {
+export function KnowledgeBook({ embedded = false }: { embedded?: boolean } = {}) {
   const [readCards, setReadCards] = useState<string[]>([])
   const [openId, setOpenId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -38,13 +38,13 @@ export function KnowledgeBook() {
   const readCount = readCards.length
 
   return (
-    <main className={styles.wrap}>
+    <main className={embedded ? styles.embedded : styles.wrap}>
       <header className={styles.header}>
         <div>
           <h1>知识本</h1>
           <p>{KNOWLEDGE.length} 张卡 · 已读 {readCount}/{KNOWLEDGE.length}</p>
         </div>
-        <a className={styles.back} href="?ui=day&tutorial=1">返回游戏</a>
+        {!embedded && <a className={styles.back} href="?ui=day&tutorial=1">返回游戏</a>}
       </header>
       <p className={styles.intro}>点开一张卡就算读过；已读状态会存进日存档，刷新后仍在。</p>
       {!loaded && <p className={styles.empty}>正在读取存档…</p>}
