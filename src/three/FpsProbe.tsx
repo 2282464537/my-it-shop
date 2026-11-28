@@ -25,7 +25,7 @@ export function FpsProbe() {
     })
     const fps = Math.round(acc.current.frames / acc.current.time)
     publishPerf({ fps, calls, tris })
-    useQuality.getState().report(fps)
+    useQuality.getState().report(fps, undefined, { calls, tris })
     acc.current.frames = 0
     acc.current.time = 0
   })

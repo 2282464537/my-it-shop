@@ -13,7 +13,7 @@
 pnpm install
 pnpm dev            # http://127.0.0.1:5273
 pnpm build          # tsc --noEmit && vite build
-pnpm test           # Vitest（167 例）
+pnpm test           # Vitest（229 例）
 ```
 
 构建产物约 1.29 MB JS（gzip 371 KB）+ 42.5 KB CSS（gzip 8.1 KB），远低于首屏 6 MB 预算。
@@ -39,6 +39,8 @@ pnpm test           # Vitest（167 例）
 - **首日引导**：9 步聚光灯 + 小卡片，随阶段自动前进，可跳过并持久化。
 - **设置/无障碍**：音量/静音、减少动效、高对比度、画质（自动/高/性能）、导出/导入/重置存档；`:focus-visible` 焦点环、原生按钮键盘操作、触屏 44px 按钮。
 - **PWA/手机**：manifest + 图标 + service worker；390×844 触摸布局；离线可打开主界面（已验证）。
+- **经营纵深（night/2026-11-28 分支，未并 master）**：SKU 级库存/交期/缺货替代、员工与工资固定成本、二手回收/翻新/出售（压货贬值）、主线三节点 + 对手压价 + 负面事件、三十天阶段评价（不是通关）、知识卡 13 张（覆盖 sim 全部 17 个规则码，接进装配拦截与翻车收藏）。测试 229 例。
+  - 验证状态：单测在本沙箱用 `tsc` + vitest 兼容 shim 跑通（`spawn EPERM` 限制下），**`vite build` 与集显实测仍需在正常环境补跑**。
 
 ## 性能
 

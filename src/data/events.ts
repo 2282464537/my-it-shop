@@ -1,5 +1,9 @@
+import { NEGATIVE_EVENTS, RIVAL_EVENTS } from './story'
+
 export interface EventEffects {
   stock?: number
+  /** 事件直接收进来的二手机器（写回收货架，不走现金采购） */
+  usedListing?: string
   cash?: number
   reputation?: number
   priceModifier?: number
@@ -31,8 +35,8 @@ export interface ShopEvent {
   choices: EventChoice[]
 }
 
-/** 22 个随机事件（每天抽 1–2 个；玩家选择影响当天经营，每个事件都有取舍） */
-export const SHOP_EVENTS: ShopEvent[] = [
+/** 27 个随机事件（22 基础 + 2 负面 + 3 对手主动；每天抽 1–2 个，每个都有取舍） */
+const CORE_EVENTS: ShopEvent[] = [
   {
     id: 'rush-hour', title: '早高峰', description: '开门前就有人在门口等，今天上午客流明显更旺。',
     weight: 14,
@@ -103,7 +107,7 @@ export const SHOP_EVENTS: ShopEvent[] = [
     id: 'used-deal', title: '二手捡漏', description: '二手市场有人出一张成色不错的显卡，价格明显低于行情。',
     weight: 8,
     choices: [
-      { id: 'buy', label: '收下（现金−450，库存+1，可翻新转卖）', effects: { cash: -450, stock: 1 } },
+      { id: 'buy', label: '收下这台 3060（现金−450，进回收货架，可翻新转卖）', effects: { cash: -450, usedListing: 'used-gpu-3060' } },
       { id: 'pass', label: '不碰，怕有暗病', effects: {} },
     ],
   },
@@ -221,6 +225,31 @@ export const SHOP_EVENTS: ShopEvent[] = [
 ]
 
 
+/** 事件池 = 基础事件 + 负面事件（数据在 data/story.ts） */
+export const SHOP_EVENTS: ShopEvent[] = [...CORE_EVENTS, ...NEGATIVE_EVENTS, ...RIVAL_EVENTS]
+
+
+/** 事件池统计：给平衡测试用的体检表（权重占比、可选事件数） */
+export interface EventPoolStats {
+  eligible: number
+  totalWeight: number
+  rivalShare: number
+  negativeShare: number
+}
+
+export function eventPoolStats(ctx: EventContext): EventPoolStats {
+  const eligible = SHOP_EVENTS.filter((e) => !e.condition || e.condition(ctx))
+  const totalWeight = eligible.reduce((sum, e) => sum + e.weight, 0)
+  const rivalIds = new Set(RIVAL_EVENTS.map((e) => e.id))
+  const negativeIds = new Set(NEGATIVE_EVENTS.map((e) => e.id))
+  const weightOf = (ids: Set<string>) => eligible.filter((e) => ids.has(e.id)).reduce((sum, e) => sum + e.weight, 0)
+  return {
+    eligible: eligible.length,
+    totalWeight,
+    rivalShare: totalWeight > 0 ? weightOf(rivalIds) / totalWeight : 0,
+    negativeShare: totalWeight > 0 ? weightOf(negativeIds) / totalWeight : 0,
+  }
+}
 /** 线性同余，保证同一 seed 抽到相同事件（可测） */
 function rng(seed: number) {
   let s = seed % 2147483647

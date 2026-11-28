@@ -1,9 +1,10 @@
 import type { DayState } from './dayLoop'
+import { DAY_STATE_VERSION, migrateDayState, packDaySave } from './dayMigrations'
 
 const DB_NAME = 'my-it-shop'
 const STORE = 'day'
 const KEY = 'current'
-const VERSION = 1
+const VERSION = DAY_STATE_VERSION
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -19,7 +20,7 @@ function openDb(): Promise<IDBDatabase> {
 
 /** 保存日循环状态（含 clock/queue/history/purchases） */
 export async function saveDayState(state: DayState): Promise<'idb' | 'local' | 'none'> {
-  const blob = { version: VERSION, savedAt: Date.now(), state }
+  const blob = packDaySave(state)
   try {
     const db = await openDb()
     await new Promise<void>((resolve, reject) => {
@@ -42,12 +43,7 @@ export async function saveDayState(state: DayState): Promise<'idb' | 'local' | '
 
 /** 读取并做版本校验；失败返回 null */
 export async function loadDayState(): Promise<DayState | null> {
-  const accept = (blob: unknown): DayState | null => {
-    if (!blob || typeof blob !== 'object') return null
-    const b = blob as { version: number; state: DayState }
-    if (b.version !== VERSION || !b.state || typeof b.state.day !== 'number') return null
-    return { ...b.state, flops: Array.isArray(b.state.flops) ? b.state.flops : [], queueOrders: Array.isArray(b.state.queueOrders) ? b.state.queueOrders : [], recentEventIds: Array.isArray(b.state.recentEventIds) ? b.state.recentEventIds : [] }
-  }
+  const accept = (blob: unknown): DayState | null => migrateDayState(blob)
   try {
     const db = await openDb()
     const value = await new Promise<unknown>((resolve, reject) => {
@@ -69,15 +65,13 @@ export async function loadDayState(): Promise<DayState | null> {
 }
 /** 纯函数：日状态序列化（Vitest 可用，不依赖 IndexedDB） */
 export function serializeDayState(state: DayState): string {
-  return JSON.stringify({ version: VERSION, savedAt: Date.now(), state })
+  return JSON.stringify(packDaySave(state))
 }
 
-/** 纯函数：反序列化 + 版本校验 */
+/** 纯函数：反序列化 + 版本迁移（老存档补齐 phase 3 新增字段） */
 export function deserializeDayState(text: string): DayState | null {
   try {
-    const blob = JSON.parse(text) as { version: number; state: DayState }
-    if (blob.version !== VERSION || !blob.state || typeof blob.state.day !== 'number') return null
-    return { ...blob.state, flops: Array.isArray(blob.state.flops) ? blob.state.flops : [], queueOrders: Array.isArray(blob.state.queueOrders) ? blob.state.queueOrders : [], recentEventIds: Array.isArray(blob.state.recentEventIds) ? blob.state.recentEventIds : [] }
+    return migrateDayState(JSON.parse(text))
   } catch {
     return null
   }

@@ -5,6 +5,9 @@ import { createDayState, dayReducer, type DayState } from '../../game/dayLoop'
 import { generateOrders, type Order } from '../../game/orders'
 import { describeBuild, planOptions, type PcOption } from '../../game/pcOrder'
 import { fulfillPcOption } from '../../game/fulfill'
+import { buildSkuIds, ratePlanAgainstStock } from '../../game/inventory'
+import { isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure, stageReviewFor } from '../../game/story'
+import { dailyCard } from '../../game/knowledge'
 import { fixedCostsFor, isTeachingDay } from '../../game/fixedCosts'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
@@ -13,6 +16,9 @@ import { loadDayState, saveDayState } from '../../game/daySaves'
 import { SettlementOverlay } from '../panels/SettlementOverlay'
 import { ReportScreen } from '../game/ReportScreen'
 import { ShopScreen } from '../game/ShopScreen'
+import { InventoryPanel } from '../game/InventoryPanel'
+import { StaffPanel } from '../game/StaffPanel'
+import { RecyclePanel } from '../game/RecyclePanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
@@ -23,7 +29,6 @@ const SHOP_ITEMS = [
   { id: 'bench', name: '工作台升级', desc: '装配时间 -10%，容错更高', price: 800 },
   { id: 'tools', name: '工具套装', desc: '解锁精密螺丝刀与吸盘', price: 1200 },
   { id: 'shelf', name: '货架扩容', desc: '库存上限 +4', price: 600 },
-  { id: 'stock', name: '备件库存', desc: '常用配件补货，交期 -1 天', price: 500 },
 ]
 
 const PRESET_REPAIR_ORDER: Order = {
@@ -100,7 +105,7 @@ export function DayLoopDemo() {
         stats,
         reputation: 53,
         totalProfit: 940,
-        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
+        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, payroll: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
         arrears: 0,
         events: rollEvents({ day: 1, reputation: 50, level: 1, cash: 12000 }, 1 * 977 + 13),
         history: [
@@ -121,7 +126,7 @@ export function DayLoopDemo() {
         reputation: 61,
         totalProfit: 9800,
         lowRepStreak: 0,
-        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, total: 1650, arrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
+        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, payroll: 0, total: 1650, arrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
         arrears: 320,
         events: rollEvents({ day: 7, reputation: 61, level: 1, cash: 9000 }, 7 * 977 + 13),
         history: [
@@ -253,6 +258,14 @@ export function DayLoopDemo() {
   const pcQuote = pcPricing.quote
   const pcViable = pcOptions.some((o) => o.pricing.affordable && o.report.passed)
   const pcPlan = { options: pcOptions, viable: pcViable, reason: pcViable ? '预算内有 ' + pcOptions.length + ' 套达标方案，按取向挑一套。' : '这个预算挑不出达标且能赚钱的配置，建议拒单。' }
+  const optionStock = (option: PcOption) =>
+    ratePlanAgainstStock({ build: option.build, stock: state.inventory, day: state.day, deadlineDays: currentOrder?.deadlineDays ?? 1 })
+  const selectedStock = selectedOption ? optionStock(selectedOption) : null
+  const storyDay = state.phase === 'NextDay' ? state.day + 1 : state.day
+  const storyMilestone = milestoneForDay(storyDay)
+  const storyProgress = storyMilestone ? milestoneProgress(storyMilestone, state) : null
+  const rival = rivalPressure(storyDay)
+  const stageReview = stageReviewFor({ day: storyDay, totalProfit: state.totalProfit ?? 0, reputation: state.reputation })
 
   const deliverPc = (hardFail: boolean) => {
     if (!selectedOption) return
@@ -260,7 +273,7 @@ export function DayLoopDemo() {
       const base = selectedOption.build.cost
       dispatch({
         type: 'DELIVER', success: false, income: Math.round(pcQuote * 0.6), cost: base, tip: 0,
-        repDelta: -5, flopKind: 'pc', flopReason: '整机验收未通过，返工',
+        repDelta: -5, flopKind: 'pc', flopReason: '整机验收未通过，返工', buildSkus: buildSkuIds(selectedOption.build),
       })
       return
     }
@@ -274,6 +287,7 @@ export function DayLoopDemo() {
       repDelta: result.repDelta,
       flopKind: 'pc',
       flopReason: result.repaired ? '交付后返修（' + selectedOption.label + '方案）' : result.reason,
+      buildSkus: buildSkuIds(selectedOption.build),
     })
   }
 
@@ -293,6 +307,20 @@ export function DayLoopDemo() {
             )}
             {isTeachingDay(state.phase === 'NextDay' ? state.day + 1 : state.day) && (
               <p className={styles.okLineP}>教学日：房租减半，订单已按“能赚钱”生成，放心练手。</p>
+            )}
+            {storyMilestone && (
+              <p className={styles.hintLine}>
+                主线 · {storyMilestone.title}：{storyMilestone.brief}（当前 {storyProgress?.label}）
+              </p>
+            )}
+            {storyDay >= 6 && <p className={styles.hintLine}>对手：{rival.note}</p>}
+            <p className={styles.hintLine}>
+              今日小知识 · {dailyCard(storyDay).title}：{dailyCard(storyDay).headline}
+            </p>
+            {stageReview && (
+              <p className={styles.hintLine}>
+                {stageReview.title}：{stageReview.brief}
+              </p>
             )}
             <p className={styles.hintLine}>库存 {state.stockUnits ?? 0} 件 · 累计利润 ¥{Math.round(state.totalProfit ?? 0)}</p>
             <button className={styles.primary} onClick={state.phase === 'NextDay' ? nextDay : openShop}>开门营业</button>
@@ -358,7 +386,9 @@ export function DayLoopDemo() {
             <p className={styles.subLine}>预算 ¥{currentOrder?.budget ?? 8000} · 三套都达标，但利润 / 返修 / 口碑取向不同</p>
             {pcOptions.length === 0 && <p className={styles.warnLine}>{pcPlan.reason}</p>}
             <div className={styles.optionGridData}>
-              {pcOptions.map((o) => (
+              {pcOptions.map((o) => {
+                const stock = optionStock(o)
+                return (
                 <button
                   key={o.style}
                   className={optionStyle === o.style ? styles.optionCardOn : styles.optionCard}
@@ -374,10 +404,14 @@ export function DayLoopDemo() {
                     <em>接受度 {Math.round(o.acceptance * 100)}%</em>
                     {o.reputationBonus > 0 && <em className={styles.okText}>口碑 +{o.reputationBonus}</em>}
                     <em className={styles.evText}>期望净利 ¥{o.expectedProfit}</em>
+                    <em className={stock.verdict === 'ready' ? styles.okText : stock.verdict === 'delayed' ? styles.warnText : styles.badText}>
+                      备件 {stock.verdict === 'ready' ? '齐' : stock.verdict === 'delayed' ? '等 ' + stock.waitDays + ' 天' : '缺货'}
+                    </em>
                   </span>
                   <span className={styles.optionTags}>{o.tags.join(' · ')}</span>
                 </button>
-              ))}
+                )
+              })}
             </div>
             {selectedOption && (
               <>
@@ -386,12 +420,22 @@ export function DayLoopDemo() {
               </>
             )}
             <div className={styles.row}>
+              {selectedStock && selectedStock.verdict !== 'ready' && (
+                <p className={selectedStock.verdict === 'blocked' ? styles.warnLine : styles.subLine}>
+                  {selectedStock.note}
+                  {selectedStock.substitutes.length > 0 && ' 可换：' + selectedStock.substitutes.map((s) => s.replacementName).join('、')}
+                </p>
+              )}
               <button
                 className={styles.primary}
-                disabled={!pcViable || !selectedOption}
+                disabled={!pcViable || !selectedOption || selectedStock?.verdict === 'blocked'}
                 onClick={() => dispatch({ type: 'ACCEPT_ORDER', quote: pcQuote })}
               >
-                {pcViable && selectedOption ? '按 ¥' + pcQuote + ' 接单（' + selectedOption.label + '）' : '这单接不了'}
+                {!pcViable || !selectedOption
+                  ? '这单接不了'
+                  : selectedStock?.verdict === 'blocked'
+                    ? '缺货，补不齐'
+                    : '按 ¥' + pcQuote + ' 接单（' + selectedOption.label + '）'}
               </button>
               <button className={styles.ghost} onClick={() => dispatch({ type: 'REJECT_ORDER' })}>拒单</button>
             </div>
@@ -525,11 +569,13 @@ export function DayLoopDemo() {
             costs={state.lastCosts}
             arrears={state.arrears}
             teachingDay={isTeachingDay(state.day)}
+            milestone={state.milestoneHit}
             onShop={() => dispatch({ type: 'START_SHOPPING' })}
           />
         )
       case 'ShopPhase':
         return (
+          <div className={styles.shopStack}>
           <ShopScreen
             cash={state.cash}
             items={SHOP_ITEMS.map((i) => ({ ...i, owned: state.purchases.includes(i.id) }))}
@@ -537,12 +583,32 @@ export function DayLoopDemo() {
             onBuy={(id, price) => {
               if (state.cash < price) { setShopMessage('现金不够，先接单赚钱。'); return }
               if (state.purchases.includes(id)) { setShopMessage('这个已经买过了。'); return }
-              setShopMessage('已购买：' + (SHOP_ITEMS.find((i) => i.id === id)?.name ?? id) + (id === 'stock' ? '（库存 +2 件，每天有占用成本）' : ''))
-              if (id === 'stock') dispatch({ type: 'BUY_STOCK', units: 2, unitCost: price })
-              else dispatch({ type: 'BUY', id, cost: price })
+              setShopMessage('已购买：' + (SHOP_ITEMS.find((i) => i.id === id)?.name ?? id))
+              dispatch({ type: 'BUY', id, cost: price })
             }}
             onNextDay={() => { setShopMessage(undefined); dispatch({ type: 'NEXT_DAY' }) }}
           />
+          <InventoryPanel
+            cash={state.cash}
+            inventory={state.inventory}
+            inbound={state.inbound}
+            day={state.day}
+            onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
+          />
+          <StaffPanel
+            cash={state.cash}
+            staff={state.staff}
+            onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
+            onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
+          />
+          <RecyclePanel
+            cash={state.cash}
+            stock={state.recycleStock}
+            onBuy={(listingId) => dispatch({ type: 'BUY_USED', listingId })}
+            onRefurbish={(unitId) => dispatch({ type: 'REFURBISH', unitId })}
+            onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
+          />
+          </div>
         )
       default:
         return null

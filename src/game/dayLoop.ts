@@ -3,6 +3,10 @@ import type { EventEffects, ShopEvent } from '../data/events'
 import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
 import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
+import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
+import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
+import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, refurbCost, refurbish, resalePrice, type RecycledUnit } from './recycle'
+import { milestoneForDay, milestoneProgress, rewardFor } from './story'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -68,9 +72,21 @@ export interface DayState {
   /** 连续低于 40 的口碑天数 */
   lowRepStreak: number
   /** 今日固定成本明细（日报展示） */
-  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; total: number; arrears: number; note: string }
-  /** 库存件数（买的配件压现金） */
+  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll: number; total: number; arrears: number; note: string }
+  /** 库存件数（买的配件压现金；开局自带件不计占用，采购才计） */
   stockUnits: number
+  /** SKU 级库存：skuId → 件数（开局自带一批常用件） */
+  inventory: StockMap
+  /** 在途补货：到 arriveDay 自动入库 */
+  inbound: InboundShipment[]
+  /** 已雇员工（工资每天打烊结算） */
+  staff: Staff[]
+  /** 二手回收货架（每天贬值） */
+  recycleStock: RecycledUnit[]
+  /** 已经领过的主线节点奖励（避免重复发） */
+  milestoneClaims: string[]
+  /** 今天打烊时达成的节点（日报展示） */
+  milestoneHit?: { id: string; title: string; cash: number; reputation: number }
   stats: DayStats
 }
 
@@ -81,8 +97,14 @@ export type DayAction =
   | { type: 'ACCEPT_ORDER'; quote: number; grade?: ScreenGrade }
   | { type: 'REJECT_ORDER' }
   | { type: 'FINISH_BUILD' }
-  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number }
+  | { type: 'DELIVER'; success: boolean; income: number; cost: number; tip: number; flopKind?: FlopKind; flopReason?: string; repDelta?: number; buildSkus?: string[] }
   | { type: 'BUY_STOCK'; units: number; unitCost: number }
+  | { type: 'BUY_SKU'; skuId: string; units: number; expedite?: boolean }
+  | { type: 'HIRE'; candidateId: string }
+  | { type: 'FIRE'; staffId: string }
+  | { type: 'BUY_USED'; listingId: string }
+  | { type: 'REFURBISH'; unitId: string }
+  | { type: 'SELL_USED'; unitId: string }
   | { type: 'SETTLE_DONE' }
   | { type: 'CLOSE_SHOP' }
   | { type: 'START_SHOPPING' }
@@ -97,6 +119,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
     stats: { ...emptyStats },
   }
 }
@@ -115,6 +138,10 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
     priceModifier: s.priceModifier + (effects.priceModifier ?? 0),
     tipBonus: s.tipBonus + (effects.tipBonus ?? 0),
     stock: s.stock + (effects.stock ?? 0),
+    // 事件收进来的旧机器直接上回收货架（不带采购款，现金已由 effects.cash 扣）
+    recycleStock: effects.usedListing && listingById(effects.usedListing)
+      ? [...(s.recycleStock ?? []), buyUsed(listingById(effects.usedListing)!, s.day, (s.recycleStock ?? []).length)]
+      : (s.recycleStock ?? []),
     hour: Math.max(OPEN_HOUR, s.hour + (effects.hours ?? 0)),
     clock: Math.min(CLOSE_MINUTES, Math.max(OPEN_MINUTES, s.clock + (effects.hours ?? 0) * 60)),
   }
@@ -127,7 +154,8 @@ function applyEffects(s: DayState, effects: EventEffects): DayState {
 export function settleFixedCosts(state: DayState): DayState {
   const costs = fixedCostsFor(state.day, state.level)
   const inv = inventoryCost(state.stockUnits ?? 0)
-  const due = costs.total + inv + (state.arrears ?? 0)
+  const payroll = dailyPayroll(state.staff ?? [])
+  const due = costs.total + inv + payroll + (state.arrears ?? 0)
   const result = payFixedCosts(state.cash, due)
   const reputation = Math.max(0, Math.min(100, state.reputation + result.reputationDelta))
   const lowRepStreak = reputation < 40 ? (state.lowRepStreak ?? 0) + 1 : 0
@@ -142,6 +170,7 @@ export function settleFixedCosts(state: DayState): DayState {
       utilities: costs.utilities,
       depreciation: costs.depreciation,
       inventory: inv,
+      payroll,
       total: due,
       arrears: state.arrears ?? 0,
       note: result.note,
@@ -157,7 +186,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
   switch (action.type) {
     case 'START_DAY': {
       const day = action.day ?? state.day
-      return { ...state, day, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], day)
+      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -179,7 +209,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const order: Order = { ...(state.current.order as Order), quotedPrice: action.quote }
       if (order.repair && action.grade) order.repair = { ...order.repair, grade: action.grade }
       // 手机换屏是半小时活，整机装配一小时：让两类单的单位时间收益接近
-      const minutes = order.kind === 'repair' ? 30 : 60
+      const minutes = order.kind === 'repair' ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
       const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
       return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { ...state.current, order }, phase: 'Workbench' }
     }
@@ -189,11 +219,23 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'FINISH_BUILD':
       return state.phase === 'Workbench' ? { ...state, phase: 'Delivery' } : state
     case 'DELIVER': {
+      // 从库存出件：扣库存，并把已付过的采购款从这次现金支出里冲掉（配件不重复计成本）
+      const inventory = { ...(state.inventory ?? {}) }
+      let stockUnits = state.stockUnits ?? 0
+      let partsCredit = 0
+      for (const skuId of action.buildSkus ?? []) {
+        if ((inventory[skuId] ?? 0) > 0) {
+          inventory[skuId] = (inventory[skuId] ?? 0) - 1
+          stockUnits = Math.max(0, stockUnits - 1)
+          partsCredit += partById(skuId)?.price ?? 0
+        }
+      }
+      const netCost = Math.max(0, action.cost - partsCredit)
       const stats: DayStats = {
         income: state.stats.income + action.income,
-        cost: state.stats.cost + action.cost,
+        cost: state.stats.cost + netCost,
         tips: state.stats.tips + action.tip,
-        profit: state.stats.profit + (action.income + action.tip - action.cost),
+        profit: state.stats.profit + (action.income + action.tip - netCost),
         served: state.stats.served + (action.success ? 1 : 0),
         failed: state.stats.failed + (action.success ? 0 : 1),
       }
@@ -210,9 +252,9 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
             loss: Math.max(0, action.cost - action.income),
           }))
       return {
-        ...state, stats, reputation, flops,
-        totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - action.cost),
-        cash: state.cash + action.income + action.tip - action.cost,
+        ...state, stats, reputation, flops, inventory, stockUnits,
+        totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - netCost),
+        cash: state.cash + action.income + action.tip - netCost,
         phase: 'OrderSettlement',
         history: [entry, ...state.history].slice(0, 10),
       }
@@ -224,7 +266,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const queue = state.queue.filter((c) => c.id !== served)
       const queueOrders = (state.queueOrders ?? []).filter((o) => o.customer.id !== served)
       const next = queue.length > 0 && state.clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
-      const minutes = wasRepair ? 30 : 60
+      const minutes = wasRepair ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
       const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
       return { ...state, queue, queueOrders, current: undefined, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), clock, phase: next }
     }
@@ -237,15 +279,96 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (action.units <= 0 || state.cash < total) return state
       return { ...state, cash: state.cash - total, stockUnits: (state.stockUnits ?? 0) + action.units }
     }
-    case 'CLOSE_SHOP':
-      return settleFixedCosts({ ...state, phase: 'DayEndReport' })
+    case 'BUY_SKU': {
+      const part = partById(action.skuId)
+      if (!part || action.units <= 0) return state
+      const expedited = !!action.expedite && canExpedite(part.category)
+      const total = purchaseUnitPrice(part, expedited) * action.units
+      if (state.cash < total) return state
+      const arriveDay = state.day + leadTimeDays(part.category, expedited)
+      return {
+        ...state,
+        cash: state.cash - total,
+        // 在途：到货前不能装机；货架占用从下单这天开始算
+        inbound: addShipment(state.inbound ?? [], { skuId: action.skuId, units: action.units, arriveDay, expedited }),
+        stockUnits: (state.stockUnits ?? 0) + action.units,
+      }
+    }
+    case 'CLOSE_SHOP': {
+      // 前台在没翻车的日子多留一份好口碑（有翻车就不加，逼玩家守住质量）
+      const hasFrontdesk = (state.staff ?? []).some((m) => m.role === 'frontdesk')
+      const reputation = hasFrontdesk && state.stats.failed === 0
+        ? Math.min(100, state.reputation + FRONTDESK_CLEAN_DAY_REP)
+        : state.reputation
+      const settled = settleFixedCosts({ ...state, phase: 'DayEndReport', reputation })
+      // 主线节点：达标才发奖，错过不惩罚、不重复发
+      const milestone = milestoneForDay(settled.day)
+      if (!milestone || (settled.milestoneClaims ?? []).includes(milestone.id)) return settled
+      if (!milestoneProgress(milestone, settled).done) return settled
+      const reward = rewardFor(milestone)
+      return {
+        ...settled,
+        cash: settled.cash + reward.cash,
+        reputation: Math.min(100, settled.reputation + reward.reputation),
+        milestoneClaims: [...(settled.milestoneClaims ?? []), milestone.id],
+        milestoneHit: { id: milestone.id, title: milestone.title, cash: reward.cash, reputation: reward.reputation },
+      }
+    }
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
     case 'END_SHOPPING':
       return { ...state, phase: 'NextDay' }
-    case 'NEXT_DAY': {
+    case 'HIRE': {
+      const candidate = candidateById(action.candidateId)
+      if (!candidate) return state
+      if ((state.staff ?? []).some((m) => m.id === candidate.id)) return state
+      const fee = signingFeeFor(candidate)
+      if (state.cash < fee) return state
+      return { ...state, cash: state.cash - fee, staff: hireStaff(state.staff ?? [], candidate.id, state.day) }
+    }
+    case 'FIRE': {
+      const member = (state.staff ?? []).find((m) => m.id === action.staffId)
+      if (!member) return state
+      const fee = severanceFor(member)
+      if (state.cash < fee) return state
+      return { ...state, cash: state.cash - fee, staff: fireStaff(state.staff ?? [], member.id) }
+    }
+    case 'BUY_USED': {
+      const listing = listingById(action.listingId)
+      if (!listing) return state
+      const price = offerPrice(listing)
+      if (state.cash < price) return state
+      const stock = state.recycleStock ?? []
+      return { ...state, cash: state.cash - price, recycleStock: [...stock, buyUsed(listing, state.day, stock.length)] }
+    }
+    case 'REFURBISH': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit || !canRefurbish(unit)) return state
+      const cost = refurbCost(unit)
+      if (state.cash < cost) return state
       return {
         ...state,
+        cash: state.cash - cost,
+        recycleStock: (state.recycleStock ?? []).map((u) => (u.id === unit.id ? refurbish(u) : u)),
+      }
+    }
+    case 'SELL_USED': {
+      const unit = (state.recycleStock ?? []).find((u) => u.id === action.unitId)
+      if (!unit) return state
+      const price = resalePrice(unit)
+      return {
+        ...state,
+        cash: state.cash + price,
+        totalProfit: (state.totalProfit ?? 0) + price,
+        recycleStock: (state.recycleStock ?? []).filter((u) => u.id !== unit.id),
+      }
+    }
+    case 'NEXT_DAY': {
+      const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
+      return {
+        ...state,
+        inventory: arrivals.stock,
+        inbound: arrivals.inbound,
         day: state.day + 1,
         phase: 'DayStart',
         hour: OPEN_HOUR,
@@ -260,6 +383,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         priceModifier: 0,
         tipBonus: 0,
         stats: { ...emptyStats },
+        recycleStock: decayValue(state.recycleStock ?? [], 1),
+        milestoneHit: undefined,
         lastCosts: undefined,
       }
     }

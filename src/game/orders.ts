@@ -3,6 +3,7 @@ import type { AcceptanceCriterion } from '../sim/acceptance'
 import { PHONE_MODELS, REPAIR_FAULTS, type RepairOrderInfo, type ScreenGrade } from './phoneRepair'
 import { dayProfile, isKindUnlocked } from './difficulty'
 import { isTeachingDay } from './fixedCosts'
+import { rivalPressure } from './story'
 
 export type OrderKind = 'office' | 'gaming' | 'stream' | 'workstation' | 'repair'
 export type CustomerType = 'student' | 'regular' | 'urgent' | 'weird' | 'enterprise'
@@ -68,7 +69,8 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalP
   const profile = dayProfile(day)
   const count = Math.max(1, Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders))
   // 口碑越高、天数越晚，预算越高；难度曲线再乘一层
-  const repFactor = (0.9 + reputation / 500) * profile.budgetScale
+  // 对手压价：第 6 天起小幅压预算（下限 0.92，不叠加惩罚）
+  const repFactor = (0.9 + reputation / 500) * profile.budgetScale * rivalPressure(day).budgetScale
   const unlocked = { reputation, totalProfit }
 
   const orders: Order[] = []

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" font-family="Microsoft YaHei, system-ui, sans-serif">
+  <rect width="760" height="360" fill="#0e1112"/>
+  <text x="24" y="30" fill="#d9c39a" font-size="14">知识卡 · 撞了哪堵墙就看懂哪堵墙（13 张覆盖 17 个规则码）</text>
+  <text x="24" y="50" fill="#8b9192" font-size="11">入口：开门卡片的「今日小知识」 · 装配拦截的规则提示 · 翻车收藏每条记录下方</text>
+  <g transform="translate(24,70)" font-size="11">
+    <rect width="340" height="86" rx="10" fill="#16191a" stroke="rgba(255,235,205,0.14)"/>
+    <text x="12" y="22" fill="#e8e2d6">CPU 插槽：AM5 和 LGA1700 不通用</text>
+    <text x="12" y="42" fill="#9fd3a6">接口不对，CPU 就是装不进去，别硬按。</text>
+    <text x="12" y="60" fill="#8b9192">AMD 针脚在主板上，Intel 触点在主板上：</text>
+    <text x="12" y="76" fill="#8b9192">硬装会直接弯针。先定平台再挑 CPU 和主板。</text>
+    <rect width="340" height="86" rx="10" x="0" y="100" fill="#16191a" stroke="rgba(255,235,205,0.14)"/>
+    <text x="12" y="122" fill="#e8e2d6">电源瓦数：留 20% 余量</text>
+    <text x="12" y="142" fill="#9fd3a6">整机峰值功耗 × 1.25，才是该买的瓦数。</text>
+    <text x="12" y="160" fill="#8b9192">TDP 只是平均功耗，瞬时峰值会高出一截；</text>
+    <text x="12" y="176" fill="#8b9192">满载会保护性关机，也可能带崩硬盘。</text>
+    <rect width="700" height="60" rx="10" x="360" y="0" fill="#16191a" stroke="rgba(255,235,205,0.14)"/>
+    <text x="372" y="22" fill="#e8e2d6">翻车收藏 · 每条下面挂一张卡</text>
+    <text x="372" y="42" fill="#9fd3a6">知识卡 · 换屏：屏总成、排线、贴合：先断电，再拆排线</text>
+    <text x="360" y="80" fill="#dcd6c8">覆盖的 17 个规则码</text>
+    <text x="360" y="98" fill="#8b9192">SOCKET / DDR / FORM_FACTOR / PSU×2 / PCIE×3 / COOLER×4 / GPU×2 / M2 / PCIE_DOWNGRADE</text>
+    <text x="360" y="116" fill="#8b9192">另有换屏、验收、毛利三张"业务卡"：把规则翻译成人话，而不是只报错。</text>
+    <text x="360" y="140" fill="#9fd3a6">边界：只讲原理与游戏内操作，不写真实漏洞利用 / 固件下载 / 绕过锁。</text>
+    <text x="360" y="164" fill="#8b9192">测试里有一条专门断言：卡文案不许出现"通关/关卡/漏洞利用/CVE-"。</text>
+  </g>
+  <text x="736" y="346" fill="#6f7576" font-size="10" text-anchor="end">结构稿（非实机截图）：文案取自 src/data/knowledge.ts 原文</text>
+</svg>
