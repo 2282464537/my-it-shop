@@ -185,3 +185,25 @@
 **路线修订（决策 D9）**：卖(4) → 收(5) → 买(6) → 流程(7) → 手感+场景(8)。真实操作与三面墙同批、先灰盒。
 
 **等待**：用户要求「第 3 批跑完叫我」。第 3 批仍是 T10/T11/T12/T14，文件已更新，基线 `62261af` / 260 例。
+---
+
+## 2026-11-28 22:31 · 第 3 批复核：5/5 通过（独立复跑）
+
+| 项 | 干活的汇报 | 我的复核 |
+|---|---|---|
+| 测试 | 268 / 45 文件 | ✅ 自己跑：268 passed (45 files) |
+| 构建 | JS 387.10 kB gzip | ✅ 自己跑：`index-B78hyNhH.js` 387.10 kB gzip，CSS 9.48 kB gzip |
+| 分支 | merge `617fc8d` | ✅ HEAD 617fc8d，工作树干净 |
+| 红线 | 未动平衡参数 | ✅ diff 里没有 fixedCosts / quote / acceptance / pcOrder / reputation / difficulty |
+| T10 账期护栏 | 额度 + 两栏欠款 | ✅ `purchaseArrears` / `rentArrears` 字段已在 `lastCosts` 拆开 |
+| T11 结局卡 | 三档 + 继续开店 | ✅ 读 `EndingCard.tsx` 无「通关/关卡」字样；看图：第 31 天「三十天：人生巅峰的样子」+「继续开店」 |
+| T12 死区提示 | 只提示不改数 | ✅ `MAX_ORDERS_PER_DAY = 5` 抽出、`extraOrdersWasted` 纯函数；数值与第 2 批一致 |
+| T14 SW | 导航网络优先 | ✅ 读 `public/sw.js`：`req.mode === 'navigate'` 先 fetch 再回落缓存，CACHE=v3；其余资源仍 cache-first |
+
+**顺手记两个小瑕疵**
+1. 截图 FPS 角标 6（无头浏览器），仍不能当性能证据。
+2. `docs/balance-with-systems.md` 的 5 场景数已过时（赊账护栏后 B2/B4 变成 8220/12828）。已写进第 4 批 T18 收口项。
+
+**关于 Blocked 1（结局卡位置）**：保持现状（第 31 天开门准备时），符合 `stageReviewFor` 的 `day > 30` 口径，不改。
+
+**已下发第 4 批 `docs/task-batch-4.md`**：卖的两条渠道 —— 闲鱼（上架/砍价/到手刀/小法庭）+ 店内二手零售。
