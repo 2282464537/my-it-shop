@@ -198,3 +198,101 @@ export function hiddenSalePenalty(unit: RecycledUnit): number {
 export function realizedSalePrice(unit: RecycledUnit): number {
   return Math.max(1, resalePrice(unit) - hiddenSalePenalty(unit))
 }
+
+
+/** 盲盒价格占同型号正常二手价的比例：25%–45% */
+export const BLIND_BOX_PRICE_MIN = 0.25
+export const BLIND_BOX_PRICE_MAX = 0.45
+/** 单台盲盒价不得超过当日现金的 30% */
+export const BLIND_BOX_CASH_CAP = 0.3
+
+export interface BlindBoxListing {
+  id: string
+  day: number
+  name: string
+  kind: RecycledKind
+  /** 外观成色（可见） */
+  condition: number
+  marketValue: number
+  /** 同型号正常二手价（用于定价与结算参考） */
+  normalResale: number
+  /** 盲盒价 = normalResale × 25%–45% */
+  price: number
+  seed: number
+  note: string
+}
+
+/** 同型号正常二手价：沿用 recycle 的卖价公式 */
+export function normalResaleValue(marketValue: number, condition: number): number {
+  return resalePrice({
+    id: 'normal',
+    listingId: 'normal',
+    name: 'normal',
+    kind: 'pc',
+    condition,
+    currentValue: marketValue,
+    refurbished: false,
+    boughtDay: 0,
+  })
+}
+
+/** 每天回收市场刷新 1–3 台盲盒机；只标型号/外观，不标故障 */
+export function blindBoxesForDay(day: number, seed = day * 104729 + 31): BlindBoxListing[] {
+  const rng = mulberry32(seed)
+  const count = 1 + Math.floor(rng() * 3)
+  const boxes: BlindBoxListing[] = []
+  for (let i = 0; i < count; i++) {
+    const model = MODELS[Math.floor(rng() * MODELS.length)]
+    const condition = clamp(Math.round(model.condition + (rng() * 2 - 1) * 10), 20, 90)
+    const marketValue = Math.max(50, Math.round(model.marketValue * (0.9 + rng() * 0.2) / 10) * 10)
+    const normalResale = normalResaleValue(marketValue, condition)
+    const ratio = BLIND_BOX_PRICE_MIN + rng() * (BLIND_BOX_PRICE_MAX - BLIND_BOX_PRICE_MIN)
+    const price = Math.max(1, Math.round(normalResale * ratio))
+    boxes.push({
+      id: 'bb-' + day + '-' + i,
+      day,
+      name: model.name,
+      kind: model.kind,
+      condition,
+      marketValue,
+      normalResale,
+      price,
+      seed: (seed * 37 + i * 1543 + 71) >>> 0,
+      note: '只保外观，不包故障；赌一把，修好赚，修不好拆件。',
+    })
+  }
+  return boxes
+}
+
+/** 单台盲盒的现金上限（30%） */
+export function blindBoxCashCap(cash: number): number {
+  return Math.max(0, Math.floor(cash * BLIND_BOX_CASH_CAP))
+}
+
+/** 能不能买：既要有钱，又不能超过当日现金 30% */
+export function canBuyBlindBox(box: BlindBoxListing, cash: number): boolean {
+  return box.price <= cash && box.price <= blindBoxCashCap(cash)
+}
+
+/** 开盲盒：按台子的种子掷隐藏故障，入库时仍对玩家隐藏 */
+export function openBlindBox(box: BlindBoxListing, day: number, seq = 0): RecycledUnit {
+  return {
+    id: 'bb-unit-' + box.id + '-' + day + '-' + seq,
+    listingId: box.id,
+    name: box.name,
+    kind: box.kind,
+    condition: box.condition,
+    currentValue: box.marketValue,
+    refurbished: false,
+    boughtDay: day,
+    hiddenFault: rollHiddenFault(box.seed),
+    hiddenFaultRevealed: false,
+  }
+}
+
+/** 开盒后的净收益（用于期望/方差测试）：正常二手价 − 盲盒价 − 暗病修复成本 */
+export function blindBoxNet(box: BlindBoxListing): number {
+  const unit = openBlindBox(box, box.day)
+  return box.normalResale - box.price - faultRepairCost(unit)
+}
+

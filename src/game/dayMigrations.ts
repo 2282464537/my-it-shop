@@ -70,6 +70,7 @@ export function migrateDayState(raw: unknown): DayState | null {
     staff: Array.isArray(patch.staff) ? patch.staff : [],
     recycleStock: Array.isArray(patch.recycleStock) ? patch.recycleStock : [],
     tradeInSellers: Array.isArray(patch.tradeInSellers) ? patch.tradeInSellers : base.tradeInSellers,
+    blindBoxes: Array.isArray(patch.blindBoxes) ? patch.blindBoxes : base.blindBoxes,
     milestoneClaims: Array.isArray(patch.milestoneClaims) ? patch.milestoneClaims : [],
     stats: isObj(patch.stats) ? (patch.stats as DayState['stats']) : base.stats,
   }

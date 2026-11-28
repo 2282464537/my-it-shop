@@ -28,7 +28,7 @@ import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
-import { inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
+import { blindBoxesForDay, inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
 import styles from './DayLoopDemo.module.css'
 
 const SHOP_ITEMS = [
@@ -183,6 +183,7 @@ export function DayLoopDemo() {
         stats: realDayStats,
         purchases: ['tools'],
         tradeInSellers: sellers,
+        blindBoxes: blindBoxesForDay(4, 20261128),
         tradeInNotice: '验机完成：' + sellers[0].name + ' · ' + (sellers[0].faultKnown ? '见下方结果' : '未检出异常（仍有暗病风险）'),
       }
     }
@@ -622,13 +623,16 @@ export function DayLoopDemo() {
       case 'ShopPhase':
         return (
           <div className={styles.shopStack}>
-          {(!focusPanel || focusPanel === 'tradein') && (
+          {(!focusPanel || focusPanel === 'tradein' || focusPanel === 'blindbox') && (
             <TradeInPanel
               cash={state.cash}
-              sellers={state.tradeInSellers ?? []}
-              notice={state.tradeInNotice}
+              sellers={focusPanel === 'blindbox' ? [] : state.tradeInSellers ?? []}
+              blindBoxes={state.blindBoxes ?? []}
+              notice={focusPanel === 'blindbox' ? undefined : state.tradeInNotice}
+              section={focusPanel === 'blindbox' ? 'blindboxes' : 'all'}
               onInspect={(sellerId) => dispatch({ type: 'INSPECT_TRADE_IN', sellerId })}
               onOffer={(sellerId, offer) => dispatch({ type: 'OFFER_TRADE_IN', sellerId, offer })}
+              onBuyBlind={(boxId) => dispatch({ type: 'BUY_BLIND_BOX', boxId })}
             />
           )}
           {(!focusPanel || focusPanel === 'shop') && <ShopScreen

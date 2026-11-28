@@ -52,6 +52,7 @@ describe('日循环存档迁移', () => {
     expect(Array.isArray(s!.staff)).toBe(true)
     expect(Array.isArray(s!.recycleStock)).toBe(true)
     expect(s!.tradeInSellers.length).toBeGreaterThanOrEqual(1)
+    expect(s!.blindBoxes.length).toBeGreaterThanOrEqual(1)
     expect(Array.isArray(s!.milestoneClaims)).toBe(true)
     expect(s!.queue.length).toBe(1)
   })
@@ -81,6 +82,7 @@ describe('日循环存档迁移', () => {
     expect(s!.flea.listings).toEqual([])
     expect(s!.flea.courtExp).toBe(0)
     expect(s!.tradeInSellers.length).toBeGreaterThanOrEqual(1)
+    expect(s!.blindBoxes.length).toBeGreaterThanOrEqual(1)
     expect(DAY_STATE_VERSION).toBe(6)
   })
 
