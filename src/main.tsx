@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './styles/tokens.css'
-import { swStatusText, updateBannerVisible } from './pwa/swUpdate'
+import { SW_CACHE_NAME, SW_VERSION, swStatusText, updateBannerVisible } from './pwa/swUpdate'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root not found')
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     const show = (waiting: boolean, worker?: ServiceWorker | null) => {
       if (worker !== undefined) waitingWorker = worker
       const hasController = Boolean(navigator.serviceWorker.controller)
-      badge.textContent = swStatusText(waiting, hasController)
+      badge.textContent = swStatusText(waiting, hasController) + ' · ' + SW_VERSION + ' · ' + SW_CACHE_NAME + ' · ' + (navigator.onLine ? '在线' : '离线')
       badge.style.display = debug ? 'block' : 'none'
       if (updateBannerVisible(waiting, hasController)) showUpdateBanner()
     }

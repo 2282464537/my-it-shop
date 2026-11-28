@@ -1,5 +1,5 @@
 /* 我的IT小铺：离线壳 + 同源运行时缓存（无第三方依赖） */
-const CACHE = 'it-shop-v2'
+const CACHE = 'it-shop-v3'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,24 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+
+  // 导航请求：网络优先。html 一旦 cache-first，会永远喂旧版 → 发版对老玩家隐形。
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {})
+          }
+          return res
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html'))),
+    )
+    return
+  }
+
+  // 带 hash 的静态资源继续 cache-first（文件名变则内容变，安全）
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached
@@ -39,10 +57,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res
         })
-        .catch(() => {
-          if (req.mode === 'navigate') return caches.match('./index.html')
-          return new Response('offline', { status: 503, statusText: 'offline' })
-        })
+        .catch(() => new Response('offline', { status: 503, statusText: 'offline' }))
     }),
   )
 })
