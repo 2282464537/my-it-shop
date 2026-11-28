@@ -18,7 +18,14 @@
 .grade b, .gradeOn b { font-size: 12px; color: #e7b46a; }
 .grade small, .gradeOn small { font-size: 9px; color: var(--text-dim); }
 .gradeOn { border-color: rgba(231,180,106,0.65); background: rgba(231,180,106,0.13); }
-.shopStack { display: grid; gap: 10px; align-content: start; max-height: calc(100vh - 110px); overflow: auto; padding-right: 2px; }
+.afterHours { width: 460px; padding: 16px; border-radius: 14px; background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px; }
+.afterHours p { margin: 0; font-size: 12px; color: rgba(241, 233, 221, 0.75); }
+.afterHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.afterHead h2 { margin: 0; font-size: 16px; }
+.afterCash { font-size: 12px; color: #d9c39a; }
+.afterHint { font-size: 11px !important; color: var(--text-dim) !important; line-height: 1.6; }
+.computerStack { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+@media (max-width: 640px) { .afterHours { width: calc(100vw - 24px); } }
 .warnLine { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; line-height: 1.6; color: #e7b46a; background: rgba(231,180,106,0.1); border: 1px solid rgba(231,180,106,0.3); }
 @media (max-width: 640px) {
   .center { left: 12px; right: 12px; top: 64px; }

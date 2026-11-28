@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ALL_PARTS, canExpedite, leadTimeDays, partById, purchaseCreditGap, purchaseUnitPrice, stockOf, type InboundShipment, type StockMap } from '../../game/inventory'
 import type { Part, PartCategory } from '../../data/types'
+import { ShopScreen, type ShopItem } from '../game/ShopScreen'
 import { clampQuantity, creditSnapshot, purchaseEstimate, shipmentStatusLabel, shipmentTrackingNo, sortShipments } from './purchaseLog'
 import styles from './PurchaseApp.module.css'
 
@@ -11,6 +12,10 @@ export interface PurchaseAppProps {
   inbound: InboundShipment[]
   purchaseArrears?: number
   onBuy: (skuId: string, units: number, expedite: boolean) => void
+  /** 店铺升级（复用第 2 批 ShopScreen） */
+  shopItems?: ShopItem[]
+  shopMessage?: string
+  onBuyUpgrade?: (id: string, price: number) => void
   /** 截图/演示用：直接打开某一页，不入档 */
   initialTab?: Tab
 }
@@ -28,10 +33,10 @@ const CATEGORY_LABEL: Record<PartCategory, string> = {
 
 const CATEGORY_ORDER: PartCategory[] = ['gpu', 'cpu', 'mb', 'mem', 'ssd', 'psu', 'case', 'cooler']
 
-type Tab = 'goods' | 'logistics'
+type Tab = 'goods' | 'logistics' | 'upgrade'
 
 /** 采购 App（T24）：商品 → 下单 → 物流；下单只 dispatch BUY_SKU，价格/额度不在这里重算 */
-export function PurchaseApp({ day, cash, inventory, inbound, purchaseArrears = 0, onBuy, initialTab = 'goods' }: PurchaseAppProps) {
+export function PurchaseApp({ day, cash, inventory, inbound, purchaseArrears = 0, onBuy, shopItems, shopMessage, onBuyUpgrade, initialTab = 'goods' }: PurchaseAppProps) {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [selected, setSelected] = useState<string | null>(null)
   const [units, setUnits] = useState(1)
@@ -62,6 +67,7 @@ export function PurchaseApp({ day, cash, inventory, inbound, purchaseArrears = 0
       <div className={styles.tabs} role="tablist" aria-label="采购 App 页面">
         <button role="tab" aria-selected={tab === 'goods'} className={tab === 'goods' ? styles.tabOn : styles.tab} onClick={() => setTab('goods')}>商品</button>
         <button role="tab" aria-selected={tab === 'logistics'} className={tab === 'logistics' ? styles.tabOn : styles.tab} onClick={() => setTab('logistics')}>物流</button>
+        <button role="tab" aria-selected={tab === 'upgrade'} className={tab === 'upgrade' ? styles.tabOn : styles.tab} onClick={() => setTab('upgrade')}>店铺</button>
       </div>
 
       <div className={styles.scroll}>
@@ -132,6 +138,14 @@ export function PurchaseApp({ day, cash, inventory, inbound, purchaseArrears = 0
               )
             })}
           </div>
+        )}
+
+        {tab === 'upgrade' && (
+          shopItems && onBuyUpgrade ? (
+            <ShopScreen compact cash={cash} items={shopItems} message={shopMessage} onBuy={onBuyUpgrade} />
+          ) : (
+            <p className={styles.empty}>店铺升级暂不可用。</p>
+          )
         )}
 
         {tab === 'logistics' && (
