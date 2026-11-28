@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { SHOP_EVENTS, rollEvents } from '../../data/events'
 import { CRISIS_EVENT_ID } from '../../game/difficulty'
 import { createDayState, dayReducer, type DayState } from '../../game/dayLoop'
-import { generateOrders, type Order } from '../../game/orders'
+import { baseOrderCount, extraOrdersWasted, generateOrders, type Order } from '../../game/orders'
 import { describeBuild, planOptions, type PcOption } from '../../game/pcOrder'
 import { fulfillPcOption } from '../../game/fulfill'
 import { buildSkuIds, ratePlanAgainstStock } from '../../game/inventory'
@@ -21,6 +21,7 @@ import { InventoryPanel } from '../game/InventoryPanel'
 import { StaffPanel } from '../game/StaffPanel'
 import { RecyclePanel } from '../game/RecyclePanel'
 import { FlopDrawer } from '../game/FlopDrawer'
+import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
@@ -107,7 +108,7 @@ export function DayLoopDemo() {
         stats,
         reputation: 53,
         totalProfit: 940,
-        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, payroll: 0, total: 540, arrears: 0, note: '教学日房租减半，固定成本已结清。' },
+        lastCosts: { rent: 310, utilities: 180, depreciation: 50, inventory: 0, payroll: 0, total: 540, arrears: 0, purchaseArrears: 0, rentArrears: 0, note: '教学日房租减半，固定成本已结清。' },
         arrears: 0,
         events: rollEvents({ day: 1, reputation: 50, level: 1, cash: 12000 }, 1 * 977 + 13),
         history: [
@@ -128,7 +129,7 @@ export function DayLoopDemo() {
         reputation: 61,
         totalProfit: 9800,
         lowRepStreak: 0,
-        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, payroll: 0, total: 1650, arrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
+        lastCosts: { rent: 1200, utilities: 300, depreciation: 50, inventory: 100, payroll: 0, total: 1650, arrears: 320, purchaseArrears: 0, rentArrears: 320, note: '现金不足，欠款 ¥320 记到明天，口碑 -1。' },
         arrears: 320,
         events: rollEvents({ day: 7, reputation: 61, level: 1, cash: 9000 }, 7 * 977 + 13),
         history: [
@@ -275,6 +276,8 @@ export function DayLoopDemo() {
   const storyProgress = storyMilestone ? milestoneProgress(storyMilestone, state) : null
   const rival = rivalPressure(storyDay)
   const stageReview = stageReviewFor({ day: storyDay, totalProfit: state.totalProfit ?? 0, reputation: state.reputation })
+  const extraStaff = staffExtraOrders(state.staff ?? [])
+  const staffWasted = extraStaff > 0 && extraOrdersWasted(baseOrderCount(storyDay, state.reputation), extraStaff)
 
   const deliverPc = (hardFail: boolean) => {
     if (!selectedOption) return
@@ -304,6 +307,9 @@ export function DayLoopDemo() {
     switch (state.phase) {
       case 'DayStart':
       case 'NextDay':
+        if (stageReview && !state.lastEnding) {
+          return <EndingCard review={stageReview} onContinue={() => dispatch({ type: 'ACK_ENDING' })} />
+        }
         return (
           <div className={styles.card} data-tutorial="DayStart">
             <h2>{state.phase === 'NextDay' ? '第 ' + (state.day + 1) + ' 天' : '开店准备'}</h2>
@@ -314,6 +320,15 @@ export function DayLoopDemo() {
             {(state.arrears ?? 0) > 0 && (
               <p className={styles.warnLine}>昨天现金不够，还欠 ¥{state.arrears}，今天打烊会先扣这笔。</p>
             )}
+            {(state.lastArrivalDue ?? 0) > 0 && (
+              <p className={state.lastArrivalShortfall > 0 ? styles.warnLine : styles.hintLine}>
+                今日到货应付 ¥{state.lastArrivalDue}
+                {state.lastArrivalShortfall > 0
+                  ? '，现金不足，欠 ¥' + state.lastArrivalShortfall + '（口碑 −1）'
+                  : '，已付清。'}
+              </p>
+            )}
+            {staffWasted && <p className={styles.warnLine}>客流已满（5 单上限），额外客源今天没生效。</p>}
             {isTeachingDay(state.phase === 'NextDay' ? state.day + 1 : state.day) && (
               <p className={styles.okLineP}>教学日：房租减半，订单已按“能赚钱”生成，放心练手。</p>
             )}
@@ -577,6 +592,8 @@ export function DayLoopDemo() {
             nextPreview={'第 ' + (state.day + 1) + ' 天：可能有新事件，固定成本 ¥' + fixedCostsFor(state.day + 1, state.level).total + '。'}
             costs={state.lastCosts}
             arrears={state.arrears}
+            lastArrivalDue={state.lastArrivalDue}
+            lastArrivalShortfall={state.lastArrivalShortfall}
             teachingDay={isTeachingDay(state.day)}
             milestone={state.milestoneHit}
             onShop={() => dispatch({ type: 'START_SHOPPING' })}
@@ -601,12 +618,15 @@ export function DayLoopDemo() {
             cash={state.cash}
             inventory={state.inventory}
             inbound={state.inbound}
+            purchaseArrears={state.purchaseArrears ?? 0}
             day={state.day}
             onBuy={(skuId, units, expedite) => dispatch({ type: 'BUY_SKU', skuId, units, expedite })}
           />
           <StaffPanel
             cash={state.cash}
             staff={state.staff}
+            day={state.day}
+            reputation={state.reputation}
             onHire={(candidateId) => dispatch({ type: 'HIRE', candidateId })}
             onFire={(staffId) => dispatch({ type: 'FIRE', staffId })}
           />

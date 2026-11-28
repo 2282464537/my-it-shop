@@ -73,6 +73,9 @@ export const LEAD_TIME_DAYS: Record<PartCategory, number> = {
 
 /** 加急费（按采购价比例） */
 export const EXPEDITE_RATE = 0.12
+/** 赊账额度：未付款在途 + 本单 ≤ 现金×60% + ¥2000（防止免费杠杆） */
+export const CREDIT_CASH_RATE = 0.6
+export const CREDIT_BASE = 2000
 /** 替代件的评分容差（同品类分数差） */
 export const SUBSTITUTE_SCORE_TOLERANCE = 30
 /** 替代件价格上限倍数（不能比原型号贵太多，否则客户预算吃不住） */
@@ -149,6 +152,20 @@ export function purchaseUnitPrice(skuOrPart: string | Part, expedited = false): 
 }
 
 /** 追加一笔在途单；同 SKU 同到货日合并 */
+export function purchaseCreditLimit(cash: number): number {
+  return Math.round(cash * CREDIT_CASH_RATE + CREDIT_BASE)
+}
+
+/** 未付款在途额 + 已到货未付的采购欠款 */
+export function outstandingPurchase(inbound: InboundShipment[], purchaseArrears = 0): number {
+  return Math.max(0, Math.round(purchaseArrears + inbound.reduce((sum, s) => sum + (s.dueAmount ?? 0), 0)))
+}
+
+/** 这笔下单还差多少额度（0 表示能下） */
+export function purchaseCreditGap(cash: number, outstanding: number, amount: number): number {
+  return Math.max(0, Math.round(outstanding + amount - purchaseCreditLimit(cash)))
+}
+
 export function addShipment(inbound: InboundShipment[], ship: InboundShipment): InboundShipment[] {
   const out = inbound.map((s) => ({ ...s }))
   const hit = out.find((s) => s.skuId === ship.skuId && s.arriveDay === ship.arriveDay && !!s.expedited === !!ship.expedited)
