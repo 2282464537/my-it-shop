@@ -69,12 +69,15 @@ describe('日循环存档迁移', () => {
     expect(s!.inbound[0].skuId).toBe('gpu-rtx5090')
   })
 
-  it('v2 老存档升 v3：readCards 补空数组', () => {
+  it('v2 老存档升 v4：readCards/采购欠款/到货字段补默认值', () => {
     const blob = { ...v1Blob(), version: 2 }
     const s = migrateDayState(blob)
     expect(s).not.toBeNull()
     expect(s!.readCards).toEqual([])
-    expect(DAY_STATE_VERSION).toBe(3)
+    expect(s!.purchaseArrears).toBe(0)
+    expect(s!.lastArrivalDue).toBe(0)
+    expect(s!.lastArrivalShortfall).toBe(0)
+    expect(DAY_STATE_VERSION).toBe(4)
   })
 
   it('已读知识卡随存档持久化：序列化往返不丢', () => {

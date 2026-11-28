@@ -88,10 +88,23 @@ function rng(seed: number) {
 }
 
 /** 生成当日订单（纯函数，不依赖 UI） */
+export const MAX_ORDERS_PER_DAY = 5
+
+/** 不含员工额外客源的基础订单数（已按 5 上限钳制） */
+export function baseOrderCount(day: number, reputation: number): number {
+  const profile = dayProfile(day)
+  return Math.max(1, Math.min(MAX_ORDERS_PER_DAY, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders))
+}
+
+/** 额外客源是否被 5 单上限吃掉（只用于提示，不改数值） */
+export function extraOrdersWasted(base: number, extra: number): boolean {
+  return extra > 0 && base >= MAX_ORDERS_PER_DAY
+}
+
 export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalProfit = 0, extraOrders = 0 }: OrderGenOptions): Order[] {
   const rnd = rng(seed)
   const profile = dayProfile(day)
-  const count = Math.max(1, Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders + Math.max(0, Math.trunc(extraOrders ?? 0))))
+  const count = Math.max(1, Math.min(MAX_ORDERS_PER_DAY, baseOrderCount(day, reputation) + Math.max(0, Math.trunc(extraOrders ?? 0))))
   // 口碑越高、天数越晚，预算越高；难度曲线再乘一层
   // 对手压价：第 6 天起小幅压预算（下限 0.92，不叠加惩罚）
   const repFactor = (0.9 + reputation / 500) * profile.budgetScale * rivalPressure(day).budgetScale

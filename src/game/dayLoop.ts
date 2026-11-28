@@ -3,10 +3,10 @@ import type { EventEffects, ShopEvent } from '../data/events'
 import { addFlop, makeFlop, type FlopKind, type FlopRecord } from './flops'
 import type { ScreenGrade } from './phoneRepair'
 import { fixedCostsFor, inventoryCost, payFixedCosts } from './fixedCosts'
-import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
+import { addShipment, canExpedite, createStartingStock, leadTimeDays, partById, purchaseCreditLimit, outstandingPurchase, purchaseUnitPrice, receiveShipments, type InboundShipment, type StockMap } from './inventory'
 import { assemblyMinutes, dailyPayroll, fireStaff, hireStaff, repairMinutes, severanceFor, signingFeeFor, candidateById, FRONTDESK_CLEAN_DAY_REP, type Staff } from './staff'
 import { buyUsed, canRefurbish, decayValue, listingById, offerPrice, refurbCost, refurbish, resalePrice, type RecycledUnit } from './recycle'
-import { milestoneForDay, milestoneProgress, rewardFor } from './story'
+import { milestoneForDay, milestoneProgress, rewardFor, stageReviewFor } from './story'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -69,12 +69,19 @@ export interface DayState {
   readCards: string[]
   /** 累计利润（解锁工作站单用） */
   totalProfit: number
-  /** 欠缴的固定成本（现金不足时欠一天） */
+  /** 欠缴的固定成本（现金不足时欠一天；含采购欠款，总和） */
   arrears: number
+  /** arrears 里的采购欠款部分（到货付不出） */
+  purchaseArrears: number
+  /** 最近一次到货应付 / 现金不足部分（开门卡片与日报展示） */
+  lastArrivalDue: number
+  lastArrivalShortfall: number
   /** 连续低于 40 的口碑天数 */
   lowRepStreak: number
+  /** 最近一次 30 天结局（设置页回看） */
+  lastEnding?: { tier: 'survive' | 'known' | 'peak'; title: string; brief: string; day: number }
   /** 今日固定成本明细（日报展示） */
-  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll: number; total: number; arrears: number; note: string }
+  lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll: number; total: number; arrears: number; purchaseArrears: number; rentArrears: number; note: string }
   /** 已到货库存件数（在途不计占用，到货日才计入） */
   stockUnits: number
   /** SKU 级库存：skuId → 件数（开局自带一批常用件） */
@@ -112,6 +119,7 @@ export type DayAction =
   | { type: 'START_SHOPPING' }
   | { type: 'END_SHOPPING' }
   | { type: 'NEXT_DAY' }
+  | { type: 'ACK_ENDING' }
   | { type: 'BUY'; id: string; cost: number }
 
 const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0, failed: 0 }
@@ -126,7 +134,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
-    totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
+    totalProfit: 0, arrears: 0, purchaseArrears: 0, lastArrivalDue: 0, lastArrivalShortfall: 0, lowRepStreak: 0, stockUnits: 0,
     inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
     stats: { ...emptyStats },
   }
@@ -167,10 +175,15 @@ export function settleFixedCosts(state: DayState): DayState {
   const result = payFixedCosts(state.cash, due)
   const reputation = Math.max(0, Math.min(100, state.reputation + result.reputationDelta))
   const lowRepStreak = reputation < 40 ? (state.lowRepStreak ?? 0) + 1 : 0
+  const priorArrears = state.arrears ?? 0
+  const paidArrears = Math.max(0, priorArrears - result.arrears)
+  const priorPurchaseArrears = state.purchaseArrears ?? 0
+  const purchaseArrears = Math.max(0, priorPurchaseArrears - paidArrears)
   return {
     ...state,
     cash: result.cash,
     arrears: result.arrears,
+    purchaseArrears,
     reputation,
     lowRepStreak,
     lastCosts: {
@@ -180,7 +193,9 @@ export function settleFixedCosts(state: DayState): DayState {
       inventory: inv,
       payroll,
       total: due,
-      arrears: state.arrears ?? 0,
+      arrears: priorArrears,
+      purchaseArrears: priorPurchaseArrears,
+      rentArrears: Math.max(0, priorArrears - priorPurchaseArrears),
       note: result.note,
     },
   }
@@ -195,10 +210,12 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'START_DAY': {
       const day = action.day ?? state.day
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], day)
-      // 采购改为到货才付款（账期）：今天到货的款今天扣，不够记欠款
-      const paid = Math.max(0, state.cash - arrivals.due)
+      // 到货付款：现金够就付，不够记采购欠款并口碑 −1；开门卡片/日报会显示应付明细
+      const cashAfter = Math.max(0, state.cash - arrivals.due)
       const dueArrears = Math.max(0, arrivals.due - state.cash)
-      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, stockUnits: (state.stockUnits ?? 0) + arrivals.units, cash: paid, arrears: (state.arrears ?? 0) + dueArrears, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      const purchaseArrears = (state.purchaseArrears ?? 0) + dueArrears
+      const reputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
+      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, stockUnits: (state.stockUnits ?? 0) + arrivals.units, cash: cashAfter, arrears: (state.arrears ?? 0) + dueArrears, purchaseArrears, lastArrivalDue: arrivals.due, lastArrivalShortfall: dueArrears, reputation, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -312,7 +329,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (!part || action.units <= 0) return state
       const expedited = !!action.expedite && canExpedite(part.category)
       const total = purchaseUnitPrice(part, expedited) * action.units
-      if (state.cash < total) return state
+      // 赊账额度：未付款在途 + 本单 ≤ 现金×60% + ¥2000
+      if (outstandingPurchase(state.inbound ?? [], state.purchaseArrears ?? 0) + total > purchaseCreditLimit(state.cash)) return state
       const arriveDay = state.day + leadTimeDays(part.category, expedited)
       return {
         ...state,
@@ -339,6 +357,11 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         milestoneClaims: [...(settled.milestoneClaims ?? []), milestone.id],
         milestoneHit: { id: milestone.id, title: milestone.title, cash: reward.cash, reputation: reward.reputation },
       }
+    }
+    case 'ACK_ENDING': {
+      const review = stageReviewFor(state)
+      if (!review) return state
+      return { ...state, lastEnding: { ...review, day: state.day } }
     }
     case 'START_SHOPPING':
       return state.phase === 'DayEndReport' ? { ...state, phase: 'ShopPhase' } : state
@@ -391,15 +414,21 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     }
     case 'NEXT_DAY': {
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
-      const paid = Math.max(0, state.cash - arrivals.due)
+      const cashAfter = Math.max(0, state.cash - arrivals.due)
       const dueArrears = Math.max(0, arrivals.due - state.cash)
+      const purchaseArrears = (state.purchaseArrears ?? 0) + dueArrears
+      const reputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
       return {
         ...state,
         inventory: arrivals.stock,
         inbound: arrivals.inbound,
         stockUnits: (state.stockUnits ?? 0) + arrivals.units,
-        cash: paid,
+        cash: cashAfter,
         arrears: (state.arrears ?? 0) + dueArrears,
+        purchaseArrears,
+        lastArrivalDue: arrivals.due,
+        lastArrivalShortfall: dueArrears,
+        reputation,
         day: state.day + 1,
         phase: 'DayStart',
         hour: OPEN_HOUR,

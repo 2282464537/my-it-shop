@@ -1,4 +1,15 @@
 /** PWA 更新提示的纯逻辑（便于单测，不依赖浏览器） */
+export const SW_VERSION = 'v3'
+export const SW_CACHE_NAME = 'it-shop-v3'
+export function isNavigationRequest(mode: string): boolean {
+  return mode === 'navigate'
+}
+
+/** 导航网络优先；带 hash 的静态资源保持 cache-first */
+export function shouldUseCacheFirst(mode: string): boolean {
+  return mode !== 'navigate'
+}
+
 export function updateBannerVisible(waiting: boolean, hasController: boolean): boolean {
   return waiting && hasController
 }

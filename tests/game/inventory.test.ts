@@ -171,9 +171,10 @@ describe('库存接进日循环', () => {
     // 账期下下单不扣现金，但现金不足仍然不能下单
     expect(fast.cash).toBe(s0.cash)
     expect(normal.cash).toBe(s0.cash)
-    const broke = dayReducer({ ...s0, cash: 1 }, { type: 'BUY_SKU', skuId: gpu.id, units: 1 })
+    const expensive = GPUS.find((p) => p.price > 3000)!
+    const broke = dayReducer({ ...s0, cash: 0 }, { type: 'BUY_SKU', skuId: expensive.id, units: 1 })
     expect(broke.inbound.length).toBe(0)
-    expect(broke.cash).toBe(1)
+    expect(broke.cash).toBe(0)
   })
 
   it('等到到货日开门：在途变库存、到货扣款、货架占用增加', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { exportBundle, importBundle, resetAllSaves } from '../../game/saveBundle'
+import { loadDayState } from '../../game/daySaves'
 import { useSettings, type QualityMode } from '../../game/settings'
 import { useQuality } from '../../three/qualityStore'
 import styles from './SettingsPanel.module.css'
@@ -14,6 +15,11 @@ export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose
   const closeRef = useRef<HTMLButtonElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')
+  const [lastEnding, setLastEnding] = useState<{ title: string; brief: string; day: number } | null>(null)
+
+  useEffect(() => {
+    void loadDayState().then((s) => setLastEnding(s?.lastEnding ?? null))
+  }, [])
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -119,6 +125,14 @@ export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose
             </select>
           </label>
         </div>
+
+        {lastEnding && (
+          <div className={styles.group}>
+            <h3>上次结局</h3>
+            <p className={styles.hint}><b>{lastEnding.title}</b>（第 {lastEnding.day} 天）</p>
+            <p className={styles.hint}>{lastEnding.brief}</p>
+          </div>
+        )}
 
         <div className={styles.group}>
           <h3>存档</h3>
