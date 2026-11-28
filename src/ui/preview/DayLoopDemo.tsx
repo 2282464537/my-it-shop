@@ -20,6 +20,7 @@ import { ShopScreen } from '../game/ShopScreen'
 import { InventoryPanel } from '../game/InventoryPanel'
 import { StaffPanel } from '../game/StaffPanel'
 import { RecyclePanel } from '../game/RecyclePanel'
+import { FleaMarketPanel } from '../fleamarket/FleaMarketPanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
@@ -636,6 +637,18 @@ export function DayLoopDemo() {
             onBuy={(listingId) => dispatch({ type: 'BUY_USED', listingId })}
             onRefurbish={(unitId) => dispatch({ type: 'REFURBISH', unitId })}
             onSell={(unitId) => dispatch({ type: 'SELL_USED', unitId })}
+          />
+          <FleaMarketPanel
+            flea={state.flea}
+            recycleStock={state.recycleStock}
+            retailBuyers={state.retailBuyers}
+            day={state.day}
+            cash={state.cash}
+            onList={(unitId, askPrice) => dispatch({ type: 'FLEA_LIST', unitId, askPrice })}
+            onPhoto={(listingId) => dispatch({ type: 'FLEA_PHOTO', listingId })}
+            onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
+            onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
+            onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
           />
           </div>
         )
