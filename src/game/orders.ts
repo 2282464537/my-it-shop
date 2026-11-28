@@ -52,6 +52,8 @@ export interface OrderGenOptions {
   seed?: number
   /** 累计利润，用于解锁工作站单；缺省按 0 处理 */
   totalProfit?: number
+  /** 员工带来的额外客源（前台招客 / 技师并行），缺省 0，不影响 sim10 的 A 基准 */
+  extraOrders?: number
 }
 
 /** 教学期（第 1–2 天）：整机单若无可行方案，自动换成同一位顾客的换屏单，避免无单可做。 */
@@ -86,10 +88,10 @@ function rng(seed: number) {
 }
 
 /** 生成当日订单（纯函数，不依赖 UI） */
-export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalProfit = 0 }: OrderGenOptions): Order[] {
+export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalProfit = 0, extraOrders = 0 }: OrderGenOptions): Order[] {
   const rnd = rng(seed)
   const profile = dayProfile(day)
-  const count = Math.max(1, Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders))
+  const count = Math.max(1, Math.min(5, 2 + Math.floor(reputation / 40) + (day > 3 ? 1 : 0) + profile.extraOrders + Math.max(0, Math.trunc(extraOrders ?? 0))))
   // 口碑越高、天数越晚，预算越高；难度曲线再乘一层
   // 对手压价：第 6 天起小幅压预算（下限 0.92，不叠加惩罚）
   const repFactor = (0.9 + reputation / 500) * profile.budgetScale * rivalPressure(day).budgetScale

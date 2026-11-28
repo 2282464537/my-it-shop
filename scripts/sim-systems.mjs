@@ -8,9 +8,12 @@ import { execFileSync } from 'node:child_process'
 const args = process.argv.slice(2)
 const seedIdx = args.indexOf('--seeds')
 const seeds = seedIdx >= 0 ? Number(args[seedIdx + 1] ?? 20) : 20
+const scenariosIdx = args.indexOf('--scenarios')
+const scenarios = scenariosIdx >= 0 ? Number(args[scenariosIdx + 1] ?? 5) : 5
+const testFile = scenarios >= 5 ? 'tests/game/systemsRevenue.test.ts' : 'tests/game/simSystems.test.ts'
 
-execFileSync('pnpm', ['vitest', 'run', 'tests/game/simSystems.test.ts', '--reporter', 'verbose'], {
+execFileSync('pnpm', ['vitest', 'run', testFile, '--reporter', 'verbose'], {
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, SIM_SEEDS: String(seeds) },
+  env: { ...process.env, SIM_SEEDS: String(seeds), SIM_SCENARIOS: String(scenarios) },
 })

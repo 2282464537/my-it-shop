@@ -75,7 +75,7 @@ export interface DayState {
   lowRepStreak: number
   /** 今日固定成本明细（日报展示） */
   lastCosts?: { rent: number; utilities: number; depreciation: number; inventory: number; payroll: number; total: number; arrears: number; note: string }
-  /** 库存件数（买的配件压现金；开局自带件不计占用，采购才计） */
+  /** 已到货库存件数（在途不计占用，到货日才计入） */
   stockUnits: number
   /** SKU 级库存：skuId → 件数（开局自带一批常用件） */
   inventory: StockMap
@@ -195,7 +195,10 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'START_DAY': {
       const day = action.day ?? state.day
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], day)
-      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
+      // 采购改为到货才付款（账期）：今天到货的款今天扣，不够记欠款
+      const paid = Math.max(0, state.cash - arrivals.due)
+      const dueArrears = Math.max(0, arrivals.due - state.cash)
+      return { ...state, day, inventory: arrivals.stock, inbound: arrivals.inbound, stockUnits: (state.stockUnits ?? 0) + arrivals.units, cash: paid, arrears: (state.arrears ?? 0) + dueArrears, phase: 'RandomEvent', hour: OPEN_HOUR, clock: OPEN_MINUTES, queue: [], queueOrders: [], events: [], resolvedEvents: [], priceModifier: 0, tipBonus: 0, stats: { ...emptyStats } }
     }
     case 'RESOLVE_EVENT': {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
@@ -313,10 +316,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const arriveDay = state.day + leadTimeDays(part.category, expedited)
       return {
         ...state,
-        cash: state.cash - total,
-        // 在途：到货前不能装机；货架占用从下单这天开始算
-        inbound: addShipment(state.inbound ?? [], { skuId: action.skuId, units: action.units, arriveDay, expedited }),
-        stockUnits: (state.stockUnits ?? 0) + action.units,
+        // 账期：下单不付现金，到货日再扣（见 START_DAY / NEXT_DAY）；在途不计库存占用
+        inbound: addShipment(state.inbound ?? [], { skuId: action.skuId, units: action.units, arriveDay, expedited, dueAmount: total }),
       }
     }
     case 'CLOSE_SHOP': {
@@ -390,10 +391,15 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     }
     case 'NEXT_DAY': {
       const arrivals = receiveShipments(state.inventory ?? {}, state.inbound ?? [], state.day + 1)
+      const paid = Math.max(0, state.cash - arrivals.due)
+      const dueArrears = Math.max(0, arrivals.due - state.cash)
       return {
         ...state,
         inventory: arrivals.stock,
         inbound: arrivals.inbound,
+        stockUnits: (state.stockUnits ?? 0) + arrivals.units,
+        cash: paid,
+        arrears: (state.arrears ?? 0) + dueArrears,
         day: state.day + 1,
         phase: 'DayStart',
         hour: OPEN_HOUR,

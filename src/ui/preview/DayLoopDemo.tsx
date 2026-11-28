@@ -9,6 +9,7 @@ import { buildSkuIds, ratePlanAgainstStock } from '../../game/inventory'
 import { isMilestoneDay, milestoneForDay, milestoneProgress, rivalPressure, stageReviewFor } from '../../game/story'
 import { dailyCard } from '../../game/knowledge'
 import { fixedCostsFor, isTeachingDay } from '../../game/fixedCosts'
+import { staffExtraOrders } from '../../game/staff'
 import { CustomerQueue } from '../game/CustomerQueue'
 import { EventModal } from '../game/EventModal'
 import { TopBar } from '../game/TopBar'
@@ -217,10 +218,17 @@ export function DayLoopDemo() {
     return () => clearTimeout(t)
   }, [state])
 
+  // PWA 更新刷新前：立刻把当前日状态落盘，避免丢当天进度
+  useEffect(() => {
+    const flush = () => { void saveDayState(state) }
+    window.addEventListener('it-shop:flush-save', flush)
+    return () => window.removeEventListener('it-shop:flush-save', flush)
+  }, [state])
+
   const orders = useMemo(() => {
     if (presetStep === 'repair') return [PRESET_REPAIR_ORDER]
-    return generateOrders({ day: state.day, reputation: state.reputation, totalProfit: state.totalProfit ?? 0 })
-  }, [presetStep, state.day, state.reputation, state.totalProfit])
+    return generateOrders({ day: state.day, reputation: state.reputation, totalProfit: state.totalProfit ?? 0, extraOrders: staffExtraOrders(state.staff ?? []) })
+  }, [presetStep, state.day, state.reputation, state.totalProfit, state.staff])
   const customers = useMemo(() => orders.map((o) => o.customer), [orders])
   const queueOrders = state.queueOrders?.length ? state.queueOrders : orders
 

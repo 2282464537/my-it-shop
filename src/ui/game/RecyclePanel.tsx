@@ -19,7 +19,7 @@ export function RecyclePanel({ cash, stock, onBuy, onRefurbish, onSell }: Recycl
         <span className={styles.cash}>货架 {stock.length} 件</span>
       </header>
       <p className={styles.hint}>
-        收价按成色压到市价的 34%–50%，卖出拿 55%–90%；每天压货贬值 1.5%。翻新能把成色拉到 85，只值当修"成色差"的机器。
+        收价按成色压到市价的 34%–50%，卖出拿 55%–90%；每天压货贬值 1.5%。翻新能把成色拉到 85，只值当修"成色差"的机器；当天收当天卖可赚周转差价（建议每周 2 台）。
       </p>
 
       {stock.length > 0 && (

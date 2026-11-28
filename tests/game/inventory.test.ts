@@ -147,14 +147,17 @@ describe('SKU 级库存 / 交期 / 替代', () => {
 })
 
 describe('库存接进日循环', () => {
-  it('采购 SKU：扣现金、进在途、算货架占用，到货前不能装机', () => {
+  it('采购 SKU：下单只记应付、不扣现金，在途不算货架占用，到货前不能装机', () => {
     const s0 = createDayState(3, 20000, 50, 1)
     const gpu = GPUS[0]
     const s1 = dayReducer(s0, { type: 'BUY_SKU', skuId: gpu.id, units: 2 })
-    expect(s1.cash).toBe(s0.cash - gpu.price * 2)
+    // 账期：下单不付现金，到货日才扣
+    expect(s1.cash).toBe(s0.cash)
     expect(s1.inbound.length).toBe(1)
     expect(s1.inbound[0].arriveDay).toBe(3 + leadTimeDays('gpu'))
-    expect(s1.stockUnits).toBe(s0.stockUnits + 2)
+    expect(s1.inbound[0].dueAmount).toBe(gpu.price * 2)
+    // 在途不计库存占用
+    expect(s1.stockUnits).toBe(s0.stockUnits)
     expect(stockOf(s1.inventory, gpu.id)).toBe(stockOf(s0.inventory, gpu.id))
   })
 
@@ -163,14 +166,17 @@ describe('库存接进日循环', () => {
     const gpu = GPUS[0]
     const normal = dayReducer(s0, { type: 'BUY_SKU', skuId: gpu.id, units: 1 })
     const fast = dayReducer(s0, { type: 'BUY_SKU', skuId: gpu.id, units: 1, expedite: true })
-    expect(fast.cash).toBeLessThan(normal.cash)
+    expect(fast.inbound[0].dueAmount ?? 0).toBeGreaterThan(normal.inbound[0].dueAmount ?? 0)
     expect(fast.inbound[0].arriveDay).toBe(3 + leadTimeDays('gpu', true))
+    // 账期下下单不扣现金，但现金不足仍然不能下单
+    expect(fast.cash).toBe(s0.cash)
+    expect(normal.cash).toBe(s0.cash)
     const broke = dayReducer({ ...s0, cash: 1 }, { type: 'BUY_SKU', skuId: gpu.id, units: 1 })
     expect(broke.inbound.length).toBe(0)
     expect(broke.cash).toBe(1)
   })
 
-  it('等到到货日开门：在途变库存，货架占用不变', () => {
+  it('等到到货日开门：在途变库存、到货扣款、货架占用增加', () => {
     const s0 = createDayState(3, 20000, 50, 1)
     const gpu = GPUS[0]
     const s1 = dayReducer(s0, { type: 'BUY_SKU', skuId: gpu.id, units: 2 })
@@ -182,7 +188,8 @@ describe('库存接进日循环', () => {
     expect(s.day).toBe(6)
     expect(stockOf(s.inventory, gpu.id)).toBe(stockOf(s0.inventory, gpu.id) + 2)
     expect(s.inbound.length).toBe(0)
-    expect(s.stockUnits).toBe(s1.stockUnits)
+    expect(s.stockUnits).toBe(s0.stockUnits + 2)
+    expect(s.cash).toBe(s0.cash - gpu.price * 2)
   })
 
   it('交付带 buildSkus：库存 -1，采购款从这次成本里冲掉', () => {
