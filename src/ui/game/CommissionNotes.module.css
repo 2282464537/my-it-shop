@@ -1,0 +1,44 @@
+.root {
+  position: fixed;
+  right: 24px;
+  top: 96px;
+  width: 208px;
+  max-height: calc(100vh - 280px);
+  overflow: auto;
+  z-index: 20;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); padding: 0 4px; }
+.count { color: #e7b46a; }
+.root ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.note {
+  background: #f2e6c8;
+  color: #3a3021;
+  border-radius: 3px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transform: rotate(-1.2deg);
+}
+.note:nth-child(even) { transform: rotate(1deg); }
+.name { font-size: 12px; font-weight: 600; }
+.meta { font-size: 10px; color: #6b5c43; margin-top: 2px; }
+.row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(58, 48, 33, 0.12); }
+.queued .badge { background: rgba(58, 48, 33, 0.12); }
+.working .badge { background: rgba(231, 180, 106, 0.35); }
+.done .badge { background: rgba(106, 168, 113, 0.35); }
+.late { background: #f6d3c8; }
+.late .badge { background: rgba(190, 60, 40, 0.25); color: #7a1f14; }
+.start {
+  border: 1px solid rgba(58, 48, 33, 0.3);
+  background: rgba(58, 48, 33, 0.08);
+  color: #3a3021;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.start:hover { background: rgba(58, 48, 33, 0.16); }
