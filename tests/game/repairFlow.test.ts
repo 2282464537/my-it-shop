@@ -43,6 +43,9 @@ describe('1B 手机维修日循环接线', () => {
     expect(s.phase).toBe('OrderQuote')
     const quote = repairQuote({ grade: 'third' }).suggested
     s = dayReducer(s, { type: 'ACCEPT_ORDER', quote, grade: 'third' })
+    expect(s.phase).toBe('CustomerQueue')
+    expect(s.commissions[0].order.repair?.grade).toBe('third')
+    s = dayReducer(s, { type: 'START_COMMISSION', id: s.commissions[0].id })
     expect(s.phase).toBe('Workbench')
     expect(s.current?.order.repair?.grade).toBe('third')
     expect(s.current?.order.quotedPrice).toBe(660)

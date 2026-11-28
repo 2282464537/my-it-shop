@@ -23,6 +23,7 @@ import { FleaMarketPanel } from '../fleamarket/FleaMarketPanel'
 import { FlopDrawer } from '../game/FlopDrawer'
 import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
+import { CommissionNotes } from '../game/CommissionNotes'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { PhoneShell, type PhoneAppDef } from '../phone/PhoneShell'
@@ -843,6 +844,11 @@ export function DayLoopDemo() {
       <div className={styles.center} data-left-rail={leftRailFor(state.phase) ?? 'none'}>{overlay()}</div>
       <PhoneShell apps={phoneApps} initialOpen={phoneInitialOpen} initialApp={phoneInitialApp} />
       <ComputerShell apps={computerApps} initialOpen={computerInitialOpen} initialApp={computerInitialApp} />
+      <CommissionNotes
+        commissions={state.commissions ?? []}
+        day={state.day}
+        onStart={(id) => dispatch({ type: 'START_COMMISSION', id })}
+      />
       <TutorialCoach phase={state.phase} enabled={tutorialEnabled} onFinish={finishTutorial} />
       <FlopDrawer records={state.flops ?? []} open={showFlops} onClose={() => setShowFlops(false)} />
     </div>

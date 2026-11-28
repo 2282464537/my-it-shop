@@ -9,6 +9,7 @@ import { buyUsed, canRefurbish, decayValue, disassembleUnit, disassemblySeed, li
 import { HIDDEN_FAULT_LABELS, INSPECTION_FEE, INSPECTION_MINUTES, acceptTradeInOffer, applyRefurbish, blindBoxesForDay, canBuyBlindBox, inspectSeller, openBlindBox, realizedSalePrice, refurbQuote, tradeInSellersForDay, type BlindBoxListing, type TradeInSeller } from './tradeIn'
 import { milestoneForDay, milestoneProgress, rewardFor, stageReviewFor } from './story'
 import { makeListing, retailBuyersForDay, type FleaState, type RetailBuyer } from './fleamarket'
+import { ACCEPT_MINUTES, applyOverdue, createCommission, finishCommission, startCommission, type Commission } from './commission'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -108,6 +109,8 @@ export interface DayState {
   flea: FleaState
   /** 今日店内买货顾客（与维修队列分开） */
   retailBuyers: RetailBuyer[]
+  /** 委托单：接单 ≠ 做完，按承诺取件日压在手（便签纸展示） */
+  commissions: Commission[]
   /** 已经领过的主线节点奖励（避免重复发） */
   milestoneClaims: string[]
   /** 今天打烊时达成的节点（日报展示） */
@@ -141,6 +144,7 @@ export type DayAction =
   | { type: 'END_SHOPPING' }
   | { type: 'NEXT_DAY' }
   | { type: 'ACK_ENDING' }
+  | { type: 'START_COMMISSION'; id: string }
   | { type: 'BUY'; id: string; cost: number }
   | { type: 'SET_FLEA'; flea: FleaState }
   | { type: 'FLEA_LIST'; unitId: string; askPrice: number }
@@ -161,7 +165,7 @@ export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
     queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
     totalProfit: 0, arrears: 0, purchaseArrears: 0, lastArrivalDue: 0, lastArrivalShortfall: 0, lowRepStreak: 0, stockUnits: 0,
-    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), recycleParts: [], flea: { listings: [], courtExp: 0 }, retailBuyers: retailBuyersForDay(day), milestoneClaims: [],
+    inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], tradeInSellers: tradeInSellersForDay(day), blindBoxes: blindBoxesForDay(day), recycleParts: [], flea: { listings: [], courtExp: 0 }, retailBuyers: retailBuyersForDay(day), commissions: [], milestoneClaims: [],
     stats: { ...emptyStats },
   }
 }
@@ -262,10 +266,22 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       if (state.clock >= CLOSE_MINUTES) return state
       const order: Order = { ...(state.current.order as Order), quotedPrice: action.quote }
       if (order.repair && action.grade) order.repair = { ...order.repair, grade: action.grade }
-      // 手机换屏是半小时活，整机装配一小时：让两类单的单位时间收益接近
-      const minutes = order.kind === 'repair' ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
+      // 委托制：接单只是收下（登记 15 分钟），不立刻开工。单子压进便签，按承诺取件日来取。
+      const customer = state.current.customer
+      const commission = createCommission(order, customer, state.day)
+      const queue = state.queue.filter((c) => c.id !== customer.id)
+      const queueOrders = (state.queueOrders ?? []).filter((o) => o.customer.id !== customer.id)
+      const clock = Math.min(CLOSE_MINUTES, state.clock + ACCEPT_MINUTES)
+      return { ...state, queue, queueOrders, current: undefined, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), commissions: [...(state.commissions ?? []), commission], phase: 'CustomerQueue' }
+    }
+    case 'START_COMMISSION': {
+      const commission = (state.commissions ?? []).find((c) => c.id === action.id && c.status === 'queued')
+      if (!commission) return state
+      if (state.clock >= CLOSE_MINUTES) return state
+      if ((state.commissions ?? []).some((c) => c.status === 'working')) return state
+      const minutes = commission.order.kind === 'repair' ? repairMinutes(state.staff ?? []) : assemblyMinutes(state.staff ?? [])
       const clock = Math.min(CLOSE_MINUTES, state.clock + minutes)
-      return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { ...state.current, order }, phase: 'Workbench' }
+      return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { customer: commission.customer, order: commission.order }, commissions: startCommission(state.commissions ?? [], action.id), phase: 'Workbench' }
     }
     case 'REJECT_ORDER': {
       // 拒单必须把顾客从队列与订单里一起移除，否则同一单会被无限接待（软锁）。
@@ -284,6 +300,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         current: undefined,
         clock,
         hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)),
+        // 在修时放弃 → 退回排队（不销毁委托）
+        commissions: (state.commissions ?? []).map((c) => (c.status === 'working' ? { ...c, status: 'queued' as const } : c)),
         phase,
       }
     }
@@ -327,6 +345,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         totalProfit: (state.totalProfit ?? 0) + (action.income + action.tip - netCost),
         cash: state.cash + action.income + action.tip - netCost,
         phase: 'OrderSettlement',
+        commissions: finishCommission(state.commissions ?? [], state.current?.order.id),
         history: [entry, ...state.history].slice(0, 10),
       }
     }
@@ -564,7 +583,10 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const cashAfter = Math.max(0, state.cash - arrivals.due)
       const dueArrears = Math.max(0, arrivals.due - state.cash)
       const purchaseArrears = (state.purchaseArrears ?? 0) + dueArrears
-      const reputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
+      const baseReputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
+      // 委托超期：承诺取件日已过还没做完 → 扣口碑；拖太久顾客取消（不赔钱，不 Game Over）
+      const overdue = applyOverdue(state.commissions ?? [], state.day + 1)
+      const reputation = Math.max(0, Math.min(100, baseReputation + overdue.repDelta))
       return {
         ...state,
         inventory: arrivals.stock,
@@ -596,6 +618,7 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
         recycleNotice: undefined,
         tradeInNotice: undefined,
         retailBuyers: retailBuyersForDay(state.day + 1),
+        commissions: overdue.list,
         milestoneHit: undefined,
         lastCosts: undefined,
       }
