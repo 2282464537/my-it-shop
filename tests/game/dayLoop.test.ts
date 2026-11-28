@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SHOP_EVENTS, rollEvents } from '../../src/data/events'
-import { PHASE_ORDER, createDayState, dayReducer, nextPhase, type DayState } from '../../src/game/dayLoop'
+import { PHASE_ORDER, createDayState, dayReducer, nextPhase, queueInvariantHolds, type DayState } from '../../src/game/dayLoop'
+import type { Order } from '../../src/game/orders'
 
 describe('随机事件表', () => {
   it('至少 20 个事件，每个都有权重与至少 2 个选择', () => {
@@ -91,5 +92,54 @@ describe('日循环状态机', () => {
     expect(s.phase).toBe('DayStart')
     expect(s.day).toBe(2)
     expect(s.queue).toEqual([])
+  })
+})
+
+describe('拒单防软锁（T0-B）', () => {
+  const stuckOrder: Order = {
+    id: 'ord-stuck', day: 2,
+    customer: { id: 'cus-stuck', name: '小林同学', type: 'student', patience: 60 },
+    kind: 'office', budget: 4100, deadlineDays: 2, urgent: false,
+    requirements: ['预算有限'],
+    criteria: [
+      { id: 'budget', label: '整机预算', kind: 'budget', target: 4100 },
+      { id: 'storage', label: '固态容量', kind: 'storageGb', target: 1000 },
+    ],
+    suggested: { cpuScore: 60, gpuScore: 40, storageGb: 1000 },
+  }
+
+  it('第 2 天唯一一单无解：拒单后队列清空并进入日报，不允许停在 CustomerQueue', () => {
+    let s: DayState = {
+      ...createDayState(2), phase: 'CustomerQueue', clock: 12 * 60, hour: 12,
+      queue: [stuckOrder.customer], queueOrders: [stuckOrder],
+    }
+    s = dayReducer(s, { type: 'PICK_CUSTOMER', customerId: 'cus-stuck', order: stuckOrder })
+    expect(s.phase).toBe('OrderQuote')
+    s = dayReducer(s, { type: 'REJECT_ORDER' })
+    expect(s.queue).toEqual([])
+    expect(s.queueOrders).toEqual([])
+    expect(s.current).toBeUndefined()
+    expect(s.phase).toBe('DayEndReport')
+    expect(s.clock).toBe(12 * 60 + 30)
+    expect(queueInvariantHolds(s)).toBe(true)
+    // 同一单不能再被接待
+    const again = dayReducer(s, { type: 'PICK_CUSTOMER', customerId: 'cus-stuck', order: stuckOrder })
+    expect(again.phase).toBe('DayEndReport')
+    expect(again.queue).toEqual([])
+  })
+
+  it('队列还有下一位时：拒单只移除当前顾客，30 分钟计入营业时间', () => {
+    const next: Order = { ...stuckOrder, id: 'ord-next', customer: { ...stuckOrder.customer, id: 'cus-next', name: '王姐' } }
+    let s: DayState = {
+      ...createDayState(2), phase: 'CustomerQueue', clock: 11 * 60, hour: 11,
+      queue: [stuckOrder.customer, next.customer], queueOrders: [stuckOrder, next],
+    }
+    s = dayReducer(s, { type: 'PICK_CUSTOMER', customerId: 'cus-stuck', order: stuckOrder })
+    s = dayReducer(s, { type: 'REJECT_ORDER' })
+    expect(s.queue.map((c) => c.id)).toEqual(['cus-next'])
+    expect(s.queueOrders.map((o) => o.id)).toEqual(['ord-next'])
+    expect(s.phase).toBe('CustomerQueue')
+    expect(s.clock).toBe(11 * 60 + 30)
+    expect(queueInvariantHolds(s)).toBe(true)
   })
 })

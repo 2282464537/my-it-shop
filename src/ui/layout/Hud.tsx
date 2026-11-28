@@ -1,7 +1,8 @@
 import { BENCHMARK_PARTS } from '../../data/benchmark-parts'
+import { shouldShowBenchmarkPanel } from './hudVisibility'
 import styles from './Hud.module.css'
 
-export function Hud() {
+export function Hud({ debug = false }: { debug?: boolean }) {
   return (
     <>
       <header className={styles.header}>
@@ -14,10 +15,11 @@ export function Hud() {
         </div>
         <div className={styles.stageTag}>
           <span className={styles.dot} />
-          MVP · 日循环 · T4 放置 · 1B 换屏
+          {debug ? 'MVP · 日循环 · T4 放置 · 1B 换屏' : '营业中 · 装机 · 换屏'}
         </div>
       </header>
 
+      {shouldShowBenchmarkPanel(debug) && (
       <aside className={styles.parts}>
         <div className={styles.partsHead}>
           <span>画风基准</span>
@@ -41,6 +43,7 @@ export function Hud() {
           </section>
         ))}
       </aside>
+      )}
 
       <footer className={styles.footer}>
         <span className={styles.muted}>教学模拟 · 非官方 · 参数为估算</span>

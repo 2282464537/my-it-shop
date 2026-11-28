@@ -69,6 +69,21 @@ describe('日循环存档迁移', () => {
     expect(s!.inbound[0].skuId).toBe('gpu-rtx5090')
   })
 
+  it('v2 老存档升 v3：readCards 补空数组', () => {
+    const blob = { ...v1Blob(), version: 2 }
+    const s = migrateDayState(blob)
+    expect(s).not.toBeNull()
+    expect(s!.readCards).toEqual([])
+    expect(DAY_STATE_VERSION).toBe(3)
+  })
+
+  it('已读知识卡随存档持久化：序列化往返不丢', () => {
+    const state = createDayState(4, 8000, 55, 1)
+    state.readCards = ['k-screen', 'k-acceptance']
+    const back = deserializeDayState(serializeDayState(state))
+    expect(back!.readCards).toEqual(['k-screen', 'k-acceptance'])
+  })
+
   it('坏存档一律返回 null（宁可开新档，也不带半坏状态进游戏）', () => {
     expect(migrateDayState(null)).toBeNull()
     expect(migrateDayState('garbage')).toBeNull()

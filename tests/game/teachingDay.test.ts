@@ -31,6 +31,19 @@ describe('教学日（第 1 天）', () => {
     }
   })
 
+  it('第 1–2 天所有整机单都有可行方案（20 种子，T0-B）', () => {
+    for (const day of [1, 2]) {
+      for (let seed = 1; seed <= 20; seed++) {
+        for (const order of generateOrders({ day, reputation: 50, totalProfit: 0, seed })) {
+          if (order.kind === 'repair') continue
+          const options = planOptions(order)
+          const viable = options.some((o) => o.pricing.affordable && o.report.passed)
+          expect(viable, 'day' + day + ' seed ' + seed + ' kind ' + order.kind + ' budget ' + order.budget).toBe(true)
+        }
+      }
+    }
+  })
+
   it('第 1 天订单预算不低于同 seed 的第 2 天（教学期更宽松）', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const d1 = generateOrders({ day: 1, reputation: 50, seed })

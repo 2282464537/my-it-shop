@@ -1,11 +1,11 @@
 # 项目状态（docs/status.md）
 
-更新时间：2026-11-28 01:55
+更新时间：2026-11-28 10:05
 
-## 当前状态（2026-11-28 02:55 夜间批次）
-- **测试：229 例全绿**（34 个测试文件；167 → 180 → 195 → 204 → 217 → 222 → 229）
-- **类型：**`tsc --noEmit` 通过；**构建：**本轮沙箱禁止 node 派生 esbuild，`vite build` 无法在本机执行（见下方 Known issues），产物大小沿用上一批
-- **本轮新增：SKU 级库存 / 交期 / 缺货替代**（phase 3 第 1 项）
+## 当前状态（2026-11-28 白天批）
+- **测试：247 例全绿**（38 个测试文件；批次开始 233/36，本批新增 14 例）
+- **类型/构建：**`tsc --noEmit` + `vite build` 已在本机真跑通过（JS 384.5 kB gzip / CSS 49.9 kB gzip）；master 基线 `f720021`，白天批在 `day/2026-11-28` 上完成并 merge 回 master
+- **本轮完成：T0 面板遮挡 / T0-B 拒单软锁 / T1 文档收口 / T2 有系统对比 / T3 知识本 / T4 试玩交付 / T5 收口**（详见 `docs/shift-log-2026-11-28-day.md`）
 
 ## Done（phase 3 · 夜间批次 1：SKU 级库存）
 
@@ -156,8 +156,8 @@
 - 结构稿：`docs/shots/knowledge-cards.svg`。
 
 ## Known issues（本轮环境）
-- 本机沙箱禁止 node 派生任何子进程（`spawn EPERM`），`vitest`（esbuild 服务）与 `vite build` 都无法运行。
-- 绕行方案：`.night-verify/`（已 gitignore）用 `tsc` 把 `tests/`+`src/` 编成 CommonJS，再用 25 行 vitest 兼容 shim 跑；断言 API 覆盖 `toBe/toEqual/toHaveLength/比较/not`。**这只能替代单测，不能验证打包**——`vite build` 需要早班在有权限的环境重跑。
+- `spawn EPERM` 只在 **workspace-write** 档位出现（沙箱禁止 node 派生子进程）；切到 **danger-full-access** 后 `vitest` 与 `vite build` 都能在本机直接跑，不需要 shim。
+- `.night-verify/`（已 gitignore）的 tsc + 25 行 vitest 兼容 shim 仅作为无权限环境的后备，不是正式验证手段。
 
 ## Previous（phase 2 修正批次）
 
@@ -188,7 +188,7 @@
 - 截图 `docs/shots/p2b-teaching.png`。
 
 ### 4. 收口
-- **167 例测试全绿**（新增 teachingDay 3、optionBalance 7、difficultyCurve 重写 5）。
+- **收口时测试全绿**（新增 teachingDay 3、optionBalance 7、difficultyCurve 重写 5；当时的用例总数见 git 历史）。
 - `tsc --noEmit` 与 `pnpm build` 通过；`docs/balance.md` 新增，README 与 status 已更新。
 
 ## Blocked / 未达验收

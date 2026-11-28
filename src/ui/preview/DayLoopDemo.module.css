@@ -30,6 +30,8 @@
 .okLine { color: #b7dcbb; background: rgba(159,211,166,0.08); border-color: rgba(159,211,166,0.25) !important; }
 .badLine { color: #d98282; background: rgba(217,130,130,0.08); border-color: rgba(217,130,130,0.28) !important; }
 .hintLine { margin: 0; font-size: 10px; color: var(--text-dim); }
+.knowledgeLink { margin: 0; font-size: 10px; color: #e7b46a; text-decoration: none; border-bottom: 1px dashed rgba(231,180,106,0.4); align-self: flex-start; }
+.knowledgeLink:hover { color: #f0d6a8; }
 .cardWide { width: min(760px, calc(100vw - 48px)); padding: 16px; border-radius: 14px; background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px; }
 .cardWide h2 { margin: 0; font-size: 16px; }
 .optionGridData { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

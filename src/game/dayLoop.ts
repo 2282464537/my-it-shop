@@ -65,6 +65,8 @@ export interface DayState {
   history: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
   /** 翻车收藏（随日存档持久化） */
   flops: FlopRecord[]
+  /** 已读知识卡 id（知识本，随日存档持久化） */
+  readCards: string[]
   /** 累计利润（解锁工作站单用） */
   totalProfit: number
   /** 欠缴的固定成本（现金不足时欠一天） */
@@ -114,10 +116,16 @@ export type DayAction =
 
 const emptyStats: DayStats = { income: 0, cost: 0, tips: 0, profit: 0, served: 0, failed: 0 }
 
+/** 防软锁不变量：queue 与 queueOrders 必须一一对应（供测试/调试断言） */
+export function queueInvariantHolds(state: DayState): boolean {
+  const orders = state.queueOrders ?? []
+  return state.queue.length === orders.length && state.queue.every((c, i) => orders[i]?.customer.id === c.id)
+}
+
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
-    queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
+    queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
     inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
     stats: { ...emptyStats },
@@ -214,7 +222,24 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       return { ...state, clock, hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)), current: { ...state.current, order }, phase: 'Workbench' }
     }
     case 'REJECT_ORDER': {
-      return { ...state, current: undefined, phase: 'CustomerQueue' }
+      // 拒单必须把顾客从队列与订单里一起移除，否则同一单会被无限接待（软锁）。
+      // 成本：白耗 30 分钟；队列空或已到打烊时间则直接进日报，保证任何情况下都能走完一天。
+      const rejected = state.current?.customer.id
+      const queue = rejected ? state.queue.filter((c) => c.id !== rejected) : state.queue
+      const queueOrders = rejected
+        ? (state.queueOrders ?? []).filter((o) => o.customer.id !== rejected)
+        : (state.queueOrders ?? [])
+      const clock = Math.min(CLOSE_MINUTES, state.clock + 30)
+      const phase = queue.length > 0 && clock < CLOSE_MINUTES ? 'CustomerQueue' : 'DayEndReport'
+      return {
+        ...state,
+        queue,
+        queueOrders,
+        current: undefined,
+        clock,
+        hour: Math.min(CLOSE_HOUR, Math.floor(clock / 60)),
+        phase,
+      }
     }
     case 'FINISH_BUILD':
       return state.phase === 'Workbench' ? { ...state, phase: 'Delivery' } : state

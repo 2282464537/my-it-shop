@@ -1,3 +1,10 @@
+/*
+  z-index 分层（T0 修复）：
+  - 装饰层（Hud header/footer/画风基准）≤ 10
+  - 所有可操作面板 ≥ 20
+  - 弹层 / 引导卡 ≥ 30
+*/
+
 .header {
   position: fixed;
   top: 20px;

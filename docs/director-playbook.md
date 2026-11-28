@@ -103,6 +103,7 @@ docs/         plan / status / assumptions / balance / art-direction / agent-log 
 | `NEXT_DAY` 没重置 clock | 次日从 21:00 开始；3 天自动化用例抓到的 |
 | 子 agent 派工失败率高 | 只用 smoke 通过的模型；单文件 + 60s；失败 2 次主 agent 自己做；免费车道 429 直接跳过 |
 | 上下文到顶还硬塞 | 到顶就开新会话，靠 docs 交接 |
+| 开发/验收面板常驻玩家界面（画风基准清单压住维修面板） | 开发类面板一律 `?debug=1` 门控，可操作面板 z-index ≥ 20 |
 
 ---
 

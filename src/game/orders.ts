@@ -4,6 +4,7 @@ import { PHONE_MODELS, REPAIR_FAULTS, type RepairOrderInfo, type ScreenGrade } f
 import { dayProfile, isKindUnlocked } from './difficulty'
 import { isTeachingDay } from './fixedCosts'
 import { rivalPressure } from './story'
+import { planPcOrder } from './pcOrder'
 
 export type OrderKind = 'office' | 'gaming' | 'stream' | 'workstation' | 'repair'
 export type CustomerType = 'student' | 'regular' | 'urgent' | 'weird' | 'enterprise'
@@ -51,6 +52,27 @@ export interface OrderGenOptions {
   seed?: number
   /** 累计利润，用于解锁工作站单；缺省按 0 处理 */
   totalProfit?: number
+}
+
+/** 教学期（第 1–2 天）：整机单若无可行方案，自动换成同一位顾客的换屏单，避免无单可做。 */
+export const TEACHING_PERIOD_DAYS = 2
+
+function repairFallback(order: Order, grade: ScreenGrade, fault: string): Order {
+  const budget = Math.max(order.budget, 2200)
+  return {
+    ...order,
+    kind: 'repair',
+    budget,
+    requirements: [fault + '，当天能取', '只换屏，不换整机', '预算有限，别劝我换新机'],
+    criteria: [{ id: 'budget', label: '维修报价', kind: 'budget', target: budget }],
+    suggested: { cpuScore: 0, gpuScore: 0, storageGb: 0 },
+    repair: { phoneId: PHONE_MODELS[0].id, grade, fault },
+  }
+}
+
+function ensureTeachingFeasible(order: Order, day: number, grade: ScreenGrade, fault: string): Order {
+  if (day > TEACHING_PERIOD_DAYS || order.kind === 'repair') return order
+  return planPcOrder(order).viable ? order : repairFallback(order, grade, fault)
 }
 
 /** 线性同余随机，保证同一 seed 产出稳定（可测） */
@@ -120,7 +142,7 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalP
             : kind === 'workstation' ? ['渲染与大文件读写要快', '32GB 起步', '长期稳定']
               : [repairFault + '，当天能取', '只换屏，不换整机', '预算有限，别劝我换新机']
 
-    orders.push({
+    const baseOrder: Order = {
       id: 'ord-' + day + '-' + i,
       day,
       customer: { ...c, id: 'cus-' + c.type + '-' + i },
@@ -138,7 +160,8 @@ export function generateOrders({ day, reputation, seed = day * 7919 + 17, totalP
       ...(kind === 'repair'
         ? { repair: { phoneId: PHONE_MODELS[0].id, grade: repairGrade, fault: repairFault } }
         : {}),
-    })
+    }
+    orders.push(ensureTeachingFeasible(baseOrder, day, repairGrade, repairFault))
   }
   return orders
 }
