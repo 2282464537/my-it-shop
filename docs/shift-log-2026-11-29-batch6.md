@@ -14,7 +14,7 @@
 | T23 | 手机外壳 + App 启动器 | ✅ | `PhoneShell` 右下角悬浮按钮；主屏 4 App（采购/闲鱼/知识本/设置）；闲鱼=第 4 批 `FleaMarketPanel`、知识本=第 5 批 `KnowledgeBook`、设置=现有 `SettingsPanel`（embedded/compact 复用，无复制）；Esc 收起；宽 `min(380px,100vw-32px)`、高 `min(760px,100vh-80px)`、≤640px 全屏；不依赖 Canvas/three、不读业务状态 |
 | T24 | 采购 App：商品 / 下单 / 物流 | ✅ | 8 品类折叠；每行型号/现价/交期/加急价/库存（有/无）；数量 1–5 + 加急；下单前「预计第 N 天到货」「届时应付 ¥X」；物流页运单号/状态/到货日/应付；顶部未付款在途合计 + 赊账额度剩余；下单只走 `BUY_SKU`，价格/交期/额度调用第 3 批 `inventory.ts` 既有函数 |
 | T25 | 左栏瘦身 + 电脑端入口 | ✅ | 左栏只剩当天要做的事（队列/报价/工作台/日报）；采购、闲鱼、员工、回收改从手机或「💻 电脑」打开；电脑窗口 4 App：采购/闲鱼/员工/回收；打烊后左栏只有「今日收尾」卡；1440×900 实测左栏 scrollHeight=clientHeight=212px |
-| T26 | 收口 | ✅ | `--no-ff` 合回 master；本日志；截图 7 张；status/README 更新 |
+| T26 | 收口 | ✅ | `--no-ff` 合回 master；本日志；截图 8 张；status/README 更新 |
 
 ## 2. 存档
 
@@ -47,6 +47,7 @@
 | `c277436` | `feat(phone): 采购 App（商品/下单/物流）` |
 | `4c9cf38` | `feat(ui): 左栏瘦身 + 电脑端入口` |
 | `bc52b39` | `fix(ui): 手机/电脑挂到 body，避免被 HUD 遮挡` |
+| `35dcfd3` | `fix(phone): 手机上移，保留右下角开关可再次收起`（收口后补丁，截图已按补丁后重拍） |
 | 本文件所在提交 | `docs: 第6批收口（状态/README + 夜班日志 + 截图）` |
 | merge | `merge: day/2026-11-29-batch6（--no-ff）`（在 master 上，哈希见 `git log --merges -1`） |
 
@@ -103,3 +104,4 @@
 3. 电脑窗口内容区对员工/回收仍是 460px 面板左对齐（不是铺满窗口），功能完整但视觉偏窄；留到第 8 批场景化时再统一。
 4. 旧截图链接 `?focus=tradein|blindbox|recycle|staff|shop|inventory|flea` 继续可用：会自动打开电脑对应 App。
 5. 无头截图 FPS 4–24，仅用于布局验收，不代表真机性能。
+6. 收口后补丁 `35dcfd3`：手机浮窗从 `bottom:12px` 上移到 `72px`，避免盖住右下角「📱 手机」按钮，保证「再点收起」和 Esc 都可用；手机截图已重拍。
