@@ -146,7 +146,7 @@ export default function App() {
       {quote && <div style={{ position: 'fixed', inset: '84px 0 0 0', display: 'grid', placeItems: 'center' }}><QuoteDemo /></div>}
       {queueDemo && <div style={{ position: 'fixed', top: 84, left: 24 }}><QueueDemo /></div>}
       {day && <div className="app-shell" style={{ pointerEvents: 'none' }} />}
-      {hud && <Hud />}
+      {hud && <Hud debug={debug} />}
       <FpsBadge showStats={debug} />
       <SettingsButton />
     </div>

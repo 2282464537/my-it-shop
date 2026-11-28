@@ -1,9 +1,9 @@
 .panel {
-  position: fixed; top: 88px; right: 24px; width: 470px; max-height: calc(100vh - 120px);
+  position: fixed; top: 88px; right: 24px; width: min(470px, calc(100vw - 48px)); max-height: calc(100vh - 120px);
   overflow: auto; padding: 16px; border-radius: 14px;
   background: rgba(22, 25, 26, 0.9); border: 1px solid rgba(255, 235, 205, 0.14);
   color: var(--text); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 10px;
-  pointer-events: auto; z-index: 5;
+  pointer-events: auto; z-index: 20; /* 可操作面板 ≥ 20（见 Hud.module.css 分层说明） */
 }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .head h2 { margin: 0; font-size: 15px; }
@@ -39,6 +39,9 @@
 .primary:disabled { opacity: 0.35; cursor: not-allowed; }
 .ghost { border-color: var(--line); background: transparent; color: var(--text-dim); }
 .doneText { margin: 0; font-size: 11px; color: var(--text-dim); }
+@media (max-width: 1280px) {
+  .panel { left: 24px; right: auto; }
+}
 @media (max-width: 640px) {
   .panel { left: 12px; right: 12px; top: 64px; width: auto; max-height: calc(100vh - 76px); padding: 12px; }
 }
