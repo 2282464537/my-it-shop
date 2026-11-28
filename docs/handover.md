@@ -1,18 +1,18 @@
 # 早班交接（一页纸）
 
-> 生成时间：2026-11-28 06:00 · 分支 `night/2026-11-28`（**未并 master**）· 测试 229/229
+> 生成时间：2026-11-28 06:00（2026-11-28 10:05 更新）· 分支 `master`（night 批次已并入，merge `f720021`）· 测试 233/233 基线（白天批后 239）
 
 ## 1. 三分钟验收（按顺序做）
 
 ```bash
 cd it-shop
-git checkout night/2026-11-28
-corepack pnpm test     # 期望 229 passed
+git checkout master
+corepack pnpm test     # 期望 233 passed（白天批后 239）
 corepack pnpm build    # 期望 tsc --noEmit + vite build 通过
-git log --oneline master..night/2026-11-28   # 看夜间提交
+git log --oneline -10  # 看最近提交
 ```
 
-两条都过 → 可以 `git checkout master && git merge --no-ff night/2026-11-28`；任一条不过 → 先别合，按第 4 节回退。
+两条都过 → 可以直接在 master 上继续；夜间分支已经并入，不需要重复 merge。任一条不过 → 先别改，按第 4 节回退。
 
 ## 2. 夜里做了什么（14 个提交）
 
@@ -32,9 +32,9 @@ git log --oneline master..night/2026-11-28   # 看夜间提交
 
 ## 3. 必须知道的环境问题
 
-- 本沙箱**禁止 node 派生子进程**（`spawn EPERM`）：`pnpm test`（esbuild 服务）、`pnpm build`、Playwright 全部跑不了。
-- 我的绕行：`it-shop/.night-verify/`（已 gitignore）用 `tsc` 编 CJS + 25 行 vitest 兼容 shim 跑单测，基线 167 与上一任记录一致才算数。**它不能替代打包验证**。
-- 因此上面的第 1 节必须由你在正常环境执行一次。
+- `spawn EPERM` 只在 **workspace-write** 档位出现（沙箱禁止 node 派生子进程）；切到 **danger-full-access** 后 `pnpm test` 与 `pnpm build` 都能在本机真跑。
+- `.night-verify/`（已 gitignore）的 tsc + vitest 兼容 shim 仅作为无权限环境的后备，不是正式验证手段。
+- 当前会话（2026-11-28 白天批）已在 danger-full-access 下跑通 239 例与 build。
 
 ## 4. 回退 / 风险
 
