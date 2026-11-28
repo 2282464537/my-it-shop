@@ -9,7 +9,7 @@
 .layer { position: fixed; inset: 0; z-index: 44; pointer-events: none; }
 
 .phone {
-  position: absolute; right: 16px; bottom: 12px;
+  position: absolute; right: 16px; bottom: 72px;
   width: min(380px, calc(100vw - 32px));
   height: min(760px, calc(100vh - 80px));
   padding: 10px; pointer-events: auto;
