@@ -53,4 +53,5 @@
   .cardWide { width: calc(100vw - 24px); max-height: calc(100vh - 76px); overflow: auto; }
   .optionGridData { grid-template-columns: 1fr; }
 }
+.phonePlaceholder { margin: 0; padding: 18px 12px; border-radius: 10px; border: 1px dashed var(--line); font-size: 12px; color: var(--text-dim); text-align: center; }
 .okLineP { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; color: #b9dfbd; background: rgba(159,211,166,0.1); border: 1px solid rgba(159,211,166,0.3); }

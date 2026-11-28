@@ -17,10 +17,12 @@ export interface FleaMarketPanelProps {
   onChange: (flea: FleaState) => void
   onSold: (listingId: string, income: number) => void
   onRetailSold: (buyerId: string, unitId: string, price: number) => void
+  /** 手机 / 电脑小窗口内使用：单列布局、不设最大高度 */
+  compact?: boolean
 }
 
 /** 闲鱼独立组件（第 6 批可整体塞进手机 App 外壳，不依赖采购页布局） */
-export function FleaMarketPanel({ flea, recycleStock, retailBuyers, day, cash, onList, onPhoto, onChange, onSold, onRetailSold }: FleaMarketPanelProps) {
+export function FleaMarketPanel({ flea, recycleStock, retailBuyers, day, cash, onList, onPhoto, onChange, onSold, onRetailSold, compact = false }: FleaMarketPanelProps) {
   const [unitId, setUnitId] = useState('')
   const unit = recycleStock.find((u) => u.id === unitId) ?? recycleStock[0]
   const [ask, setAsk] = useState(() => (unit ? referencePrice(unit.currentValue, unit.condition) : 0))
@@ -52,7 +54,7 @@ export function FleaMarketPanel({ flea, recycleStock, retailBuyers, day, cash, o
   }
 
   return (
-    <section className={styles.panel} aria-label="闲鱼二手市场" data-tutorial="FleaMarket">
+    <section className={compact ? styles.panel + ' ' + styles.compact : styles.panel} aria-label="闲鱼二手市场" data-tutorial="FleaMarket">
       <header className={styles.head}><h2>闲鱼 / 二手零售</h2><span className={styles.cash}>现金 ¥{cash} · 小法庭经验 {flea.courtExp}/15</span></header>
       <div className={styles.grid}>
         <div className={styles.box}>

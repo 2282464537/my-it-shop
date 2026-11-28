@@ -27,6 +27,10 @@ import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
+import { PhoneShell, type PhoneAppDef } from '../phone/PhoneShell'
+import { isPhoneAppId, type PhoneAppId } from '../phone/phoneState'
+import { KnowledgeBook } from '../knowledge/KnowledgeBook'
+import { SettingsPanel } from '../settings/SettingsPanel'
 import { gradeOptions, repairQuote, riskLabel, type RepairOutcome, type ScreenGrade } from '../../game/phoneRepair'
 import { blindBoxesForDay, inspectSeller, tradeInSellersForDay } from '../../game/tradeIn'
 import { buyUsed, disassembleUnit, listingById } from '../../game/recycle'
@@ -59,6 +63,10 @@ function readPresetStep(): string | null {
 export function DayLoopDemo() {
   const presetStep = useMemo(() => readPresetStep(), [])
   const focusPanel = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('focus')), [])
+  // 手机 UI 状态只在 URL 里给截图/演示用，不入日存档
+  const phoneParam = useMemo(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('phone')), [])
+  const phoneInitialApp: PhoneAppId | null = isPhoneAppId(phoneParam) ? phoneParam : null
+  const phoneInitialOpen = phoneParam === '1' || phoneInitialApp !== null
 
   const [state, setState] = useState<DayState>(() => {
     const base = createDayState(1, 12600, 52, 1)
@@ -704,10 +712,52 @@ export function DayLoopDemo() {
     }
   }
 
+  const phoneApps: PhoneAppDef[] = [
+    {
+      id: 'purchase',
+      label: '采购',
+      icon: '🛒',
+      render: () => <div className={styles.phonePlaceholder}>采购 App 即将上线（T24）。</div>,
+    },
+    {
+      id: 'flea',
+      label: '闲鱼',
+      icon: '🐟',
+      render: () => (
+        <FleaMarketPanel
+          compact
+          flea={state.flea}
+          recycleStock={state.recycleStock}
+          retailBuyers={state.retailBuyers}
+          day={state.day}
+          cash={state.cash}
+          onList={(unitId, askPrice) => dispatch({ type: 'FLEA_LIST', unitId, askPrice })}
+          onPhoto={(listingId) => dispatch({ type: 'FLEA_PHOTO', listingId })}
+          onChange={(flea) => dispatch({ type: 'SET_FLEA', flea })}
+          onSold={(listingId, income) => dispatch({ type: 'FLEA_SOLD', listingId, income })}
+          onRetailSold={(buyerId, unitId, price) => dispatch({ type: 'RETAIL_SOLD', buyerId, unitId, price })}
+        />
+      ),
+    },
+    {
+      id: 'knowledge',
+      label: '知识本',
+      icon: '📚',
+      render: () => <KnowledgeBook embedded />,
+    },
+    {
+      id: 'settings',
+      label: '设置',
+      icon: '⚙️',
+      render: ({ home }) => <SettingsPanel embedded onClose={home} installPrompt={null} onInstalled={() => {}} />,
+    },
+  ]
+
   return (
     <div className={styles.wrap}>
       <TopBar day={state.day} hour={state.hour} phase={state.phase} queueCount={state.queue.length} cash={state.cash} reputation={state.reputation} />
       <div className={styles.center}>{overlay()}</div>
+      <PhoneShell apps={phoneApps} initialOpen={phoneInitialOpen} initialApp={phoneInitialApp} />
       <TutorialCoach phase={state.phase} enabled={tutorialEnabled} onFinish={finishTutorial} />
       <FlopDrawer records={state.flops ?? []} open={showFlops} onClose={() => setShowFlops(false)} />
     </div>

@@ -43,6 +43,17 @@
 .title { font-size: 12px; color: #f1e6d3; }
 .headline { font-size: 11px; color: #9b8f7a; }
 .body { margin: 0; padding: 0 12px 12px; font-size: 12px; line-height: 1.7; color: #c8bca6; }
+.embedded {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 4px 24px;
+  background: transparent;
+  color: #eadcc7;
+}
+.embedded .header { display: block; padding: 0 4px; }
+.embedded .header h1 { font-size: 18px; }
+.embedded .intro, .embedded .group, .embedded .empty { margin-left: 0; margin-right: 0; }
+.embedded .group ul { grid-template-columns: 1fr; }
 @media (max-width: 720px) {
   .wrap { padding: 16px 14px 48px; }
   .group ul { grid-template-columns: 1fr; }
