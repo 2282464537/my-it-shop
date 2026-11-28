@@ -1,0 +1,24 @@
+.panel { width: 460px; max-height: 44vh; overflow: auto; padding: 14px; border-radius: 14px; background: rgba(22, 25, 26, 0.92); border: 1px solid rgba(255, 235, 205, 0.14); color: var(--text); display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(12px); }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.head h2 { margin: 0; font-size: 15px; }
+.cash { font-size: 12px; color: #d9c39a; }
+.hint { margin: 0; font-size: 11px; color: var(--text-dim); line-height: 1.55; }
+.notice { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; line-height: 1.5; color: #e7b46a; background: rgba(231, 180, 106, 0.1); border: 1px solid rgba(231, 180, 106, 0.3); }
+.empty { margin: 0; padding: 8px; font-size: 11px; color: var(--text-dim); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 9px; border: 1px solid var(--line); }
+.info { min-width: 0; }
+.name { margin: 0; font-size: 12px; }
+.meta { margin: 2px 0 0; font-size: 10px; color: var(--text-dim); }
+.note { margin: 3px 0 0; font-size: 10px; color: #a9a297; }
+.good { margin: 3px 0 0; font-size: 10px; color: #9fd3a6; }
+.bad { margin: 3px 0 0; font-size: 10px; color: #d98282; }
+.unknown { margin: 3px 0 0; font-size: 10px; color: #d9c39a; }
+.actions { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; width: 142px; }
+.inspect, .offer { padding: 5px 9px; border-radius: 6px; font-size: 10px; cursor: pointer; }
+.inspect { border: 1px solid rgba(231, 180, 106, 0.5); background: rgba(231, 180, 106, 0.12); color: #f2d3a4; }
+.offerRow { display: flex; gap: 4px; }
+.offerInput { width: 78px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 235, 205, 0.04); color: var(--text); font-size: 11px; }
+.offer { flex: 1; border: 1px solid rgba(159, 211, 166, 0.36); background: rgba(159, 211, 166, 0.14); color: #d9f0dc; }
+.inspect:disabled, .offer:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 640px) { .panel { width: calc(100vw - 24px); max-height: 40vh; } }

@@ -7,6 +7,9 @@
 
 export type RecycledKind = 'pc' | 'phone' | 'gpu'
 
+/** 暗病：电池 / 屏幕 / 主板进水 / 小毛病 / 无故障（分布与修复成本见 tradeIn.ts） */
+export type HiddenFault = 'battery' | 'screen' | 'board' | 'minor' | 'none'
+
 export interface UsedListing {
   id: string
   name: string
@@ -29,6 +32,10 @@ export interface RecycledUnit {
   currentValue: number
   refurbished: boolean
   boughtDay: number
+  /** 暗病（可选的向后兼容字段：老货架单位没有） */
+  hiddenFault?: HiddenFault
+  /** 玩家是否已经知道暗病（验机命中 / 翻新 / 拆件 / 卖出后为 true） */
+  hiddenFaultRevealed?: boolean
 }
 
 /** 收价 = 市价 × (15% + 35% × 成色)，成色越好越贵 */
