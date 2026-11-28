@@ -18,6 +18,7 @@ import {
   type RepairTool,
   type ScreenGrade,
 } from '../../game/phoneRepair'
+import { pickCardForFlop } from '../../game/knowledge'
 import { useRepairStage } from '../../three/assembly/repairStore'
 import { useSettings } from '../../game/settings'
 import styles from './PhoneRepairScreen.module.css'
@@ -101,6 +102,9 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
   }
 
   const missingTools = toolStatus.filter((t) => !t.owned)
+  const incidentCard = lastIncident
+    ? pickCardForFlop({ kind: 'repair', reason: '换屏事故：' + riskLabel(lastIncident as never) })
+    : undefined
 
   return (
     <section className={styles.panel} aria-label="手机换屏工作台" data-tutorial="Workbench">
@@ -164,7 +168,14 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
         })}
       </ol>
 
-      {lastIncident && <p className={styles.incident}>⚠ 本次操作触发：{riskLabel(lastIncident as never)}</p>}
+      {lastIncident && (
+        <div className={styles.incidentBox}>
+          <p className={styles.incident}>⚠ 本次操作触发：{riskLabel(lastIncident as never)}</p>
+          {incidentCard && (
+            <p className={styles.incidentKnowledge}>知识卡 · {incidentCard.title}：{incidentCard.headline}</p>
+          )}
+        </div>
+      )}
 
       <footer className={styles.foot}>
         {phase === 'prepare' && (

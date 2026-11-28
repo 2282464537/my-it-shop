@@ -142,6 +142,12 @@ export function SettingsPanel({ onClose, installPrompt, onInstalled }: { onClose
         </div>
 
         <div className={styles.group}>
+          <h3>知识</h3>
+          <button onClick={() => { onClose(); window.location.assign('?ui=knowledge') }}>打开知识本</button>
+          <p className={styles.hint}>13 张技术知识卡按标签分组，点开即已读；已读状态存进日存档。</p>
+        </div>
+
+        <div className={styles.group}>
           <h3>键盘 / 无障碍</h3>
           <p className={styles.hint}>Tab 切换焦点，Enter 或空格确认；Esc 关闭本面板。主要操作均有按钮，不依赖拖拽。</p>
           <p className={styles.hint}>触屏按钮最小 44px；高对比度开关可加强文字与边框对比。</p>

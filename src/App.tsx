@@ -19,6 +19,7 @@ import { QueueDemo } from './ui/preview/QueueDemo'
 import { SettlementDemo } from './ui/preview/SettlementDemo'
 import { PanelLab } from './ui/preview/PanelLab'
 import { CurvePage } from './ui/preview/CurvePage'
+import { KnowledgeBook } from './ui/knowledge/KnowledgeBook'
 import { Hud } from './ui/layout/Hud'
 import { FpsBadge } from './ui/layout/FpsBadge'
 import { SettingsButton } from './ui/settings/SettingsButton'
@@ -50,6 +51,7 @@ function readParams() {
     repair: p.get('ui') === 'repair',
     settlement: p.get('ui') === 'settlement',
     day: p.get('ui') === 'day',
+    knowledge: p.get('ui') === 'knowledge',
     quote: p.get('ui') === 'quote',
     queueDemo: p.get('ui') === 'queue',
     hud: p.get('hud') !== '0',
@@ -59,7 +61,7 @@ function readParams() {
 }
 
 export default function App() {
-  const { view, hud, debug, lab, curve, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
+  const { view, hud, debug, lab, curve, knowledge, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
   const autoQuality = useEffectiveQuality()
   const quality = qualityParam === 'perf' ? 'perf' : qualityParam === 'high' ? 'high' : autoQuality
   const reducedMotion = useSettings((s) => s.reducedMotion)
@@ -70,6 +72,7 @@ export default function App() {
   }, [reducedMotion, highContrast])
   if (lab) return <PanelLab />
   if (curve) return <CurvePage />
+  if (knowledge) return <KnowledgeBook />
   const preset = VIEWS[view] ?? VIEWS.hero
   const stageUi = assembly || placement || repair
 

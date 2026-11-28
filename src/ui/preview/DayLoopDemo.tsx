@@ -314,9 +314,9 @@ export function DayLoopDemo() {
               </p>
             )}
             {storyDay >= 6 && <p className={styles.hintLine}>对手：{rival.note}</p>}
-            <p className={styles.hintLine}>
-              今日小知识 · {dailyCard(storyDay).title}：{dailyCard(storyDay).headline}
-            </p>
+            <a className={styles.knowledgeLink} href="?ui=knowledge">
+              今日小知识 · {dailyCard(storyDay).title}：{dailyCard(storyDay).headline} →
+            </a>
             {stageReview && (
               <p className={styles.hintLine}>
                 {stageReview.title}：{stageReview.brief}

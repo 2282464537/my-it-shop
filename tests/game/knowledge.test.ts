@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KNOWLEDGE, KNOWLEDGE_TAGS, type KnowledgeCard } from '../../src/data/knowledge'
-import { cardByCode, cardsByTag, coverageReport, dailyCard, pickCardForFlop } from '../../src/game/knowledge'
+import { cardByCode, cardsByTag, coverageReport, dailyCard, groupCardsByTag, markCardRead, pickCardForFlop } from '../../src/game/knowledge'
 
 /** sim 目录里真实存在的规则码（17 个） */
 const RULE_CODES = [
@@ -64,6 +64,30 @@ describe('知识卡', () => {
     // 第 0 天、负数天也不崩
     expect(dailyCard(0)).toBeDefined()
     expect(dailyCard(-1)).toBeDefined()
+  })
+
+  it('知识本按标签分组：13 张卡全部有归属，顺序固定', () => {
+    const groups = groupCardsByTag()
+    expect(groups.map((g) => g.tag)).toEqual(KNOWLEDGE_TAGS)
+    expect(groups.reduce((n, g) => n + g.cards.length, 0)).toBe(KNOWLEDGE.length)
+    expect(KNOWLEDGE.length).toBe(13)
+    for (const group of groups) {
+      expect(group.cards.length).toBeGreaterThan(0)
+      expect(group.cards.every((c) => c.tag === group.tag)).toBe(true)
+    }
+  })
+
+  it('已读标记去重：重复点同一张卡不会重复计数', () => {
+    const once = markCardRead([], 'k-screen')
+    expect(once).toEqual(['k-screen'])
+    expect(markCardRead(once, 'k-screen')).toEqual(['k-screen'])
+    expect(markCardRead(once, 'k-acceptance')).toEqual(['k-screen', 'k-acceptance'])
+  })
+
+  it('换屏翻车后能取到换屏知识卡（T3a）', () => {
+    const card = pickCardForFlop({ kind: 'repair', reason: '换屏事故：排线撕裂' })
+    expect(card?.id).toBe('k-screen')
+    expect(card?.flopKinds).toContain('repair')
   })
 
   it('按标签取卡', () => {

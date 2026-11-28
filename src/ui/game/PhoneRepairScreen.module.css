@@ -33,7 +33,9 @@
 .layerMin { font-size: 10px; color: var(--text-dim); }
 .runBtn { font-size: 11px; padding: 5px 9px; border-radius: 7px; border: 1px solid rgba(231,180,106,0.5); background: rgba(231,180,106,0.16); color: #f0d6a8; cursor: pointer; }
 .runBtn:disabled { opacity: 0.4; cursor: wait; }
+.incidentBox { display: flex; flex-direction: column; gap: 4px; }
 .incident { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; color: #d98282; background: rgba(217,130,130,0.1); border: 1px solid rgba(217,130,130,0.28); }
+.incidentKnowledge { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; line-height: 1.5; color: #d8c9ad; background: rgba(231,180,106,0.08); border: 1px solid rgba(231,180,106,0.28); }
 .foot { display: flex; gap: 8px; margin-top: 2px; }
 .primary, .ghost { flex: 1; padding: 10px; border-radius: 8px; font-size: 12px; cursor: pointer; border: 1px solid rgba(159,211,166,0.32); background: rgba(159,211,166,0.16); color: #d5efd8; }
 .primary:disabled { opacity: 0.35; cursor: not-allowed; }

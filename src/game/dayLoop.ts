@@ -65,6 +65,8 @@ export interface DayState {
   history: { id: string; customer: string; amount: number; status: 'paid' | 'failed' }[]
   /** 翻车收藏（随日存档持久化） */
   flops: FlopRecord[]
+  /** 已读知识卡 id（知识本，随日存档持久化） */
+  readCards: string[]
   /** 累计利润（解锁工作站单用） */
   totalProfit: number
   /** 欠缴的固定成本（现金不足时欠一天） */
@@ -123,7 +125,7 @@ export function queueInvariantHolds(state: DayState): boolean {
 export function createDayState(day = 1, cash = 12000, reputation = 50, level = 1): DayState {
   return {
     day, phase: 'DayStart', hour: OPEN_HOUR, clock: OPEN_MINUTES, cash, reputation, level,
-    queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [],
+    queue: [], queueOrders: [], events: [], resolvedEvents: [], recentEventIds: [], priceModifier: 0, tipBonus: 0, stock: 0, purchases: [], history: [], flops: [], readCards: [],
     totalProfit: 0, arrears: 0, lowRepStreak: 0, stockUnits: 0,
     inventory: createStartingStock(), inbound: [], staff: [], recycleStock: [], milestoneClaims: [],
     stats: { ...emptyStats },

@@ -6,7 +6,7 @@
  * 2. 翻车时（FlopDrawer）→ pickCardForFlop（关键词优先、避免重复）
  * 3. 每天开门 → dailyCard（确定性轮换，让玩家每天看到一张新卡）
  */
-import { KNOWLEDGE, type KnowledgeCard } from '../data/knowledge'
+import { KNOWLEDGE, KNOWLEDGE_TAGS, type KnowledgeCard, type KnowledgeTag } from '../data/knowledge'
 
 export type { KnowledgeCard }
 
@@ -70,7 +70,33 @@ export function dailyCard(day: number): KnowledgeCard {
   return KNOWLEDGE[idx]
 }
 
-/** 按标签取一批卡（给未来的"知识本"用） */
+/** 按标签取一批卡（给知识本用） */
 export function cardsByTag(tag: KnowledgeCard['tag']): KnowledgeCard[] {
   return KNOWLEDGE.filter((c) => c.tag === tag)
+}
+
+/** 标记一张卡已读（去重，返回新数组） */
+export function markCardRead(readCards: string[], cardId: string): string[] {
+  return readCards.includes(cardId) ? readCards : [...readCards, cardId]
+}
+
+export interface KnowledgeGroup {
+  tag: KnowledgeTag
+  label: string
+  cards: KnowledgeCard[]
+}
+
+const TAG_LABELS: Record<KnowledgeTag, string> = {
+  compat: '兼容性',
+  power: '供电',
+  cooling: '散热',
+  storage: '存储',
+  clearance: '空间',
+  repair: '维修',
+  business: '经营',
+}
+
+/** 知识本分组：按固定标签顺序，13 张卡全部有归属 */
+export function groupCardsByTag(): KnowledgeGroup[] {
+  return KNOWLEDGE_TAGS.map((tag) => ({ tag, label: TAG_LABELS[tag], cards: cardsByTag(tag) }))
 }
