@@ -1,4 +1,5 @@
 import { useEffect, useReducer, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { PHONE_APPS, initialPhoneState, phoneReducer, type PhoneAppId } from './phoneState'
 import styles from './PhoneShell.module.css'
 
@@ -44,7 +45,7 @@ export function PhoneShell({ apps, initialOpen = false, initialApp = null }: Pho
 
   const active = state.app ? apps.find((app) => app.id === state.app) : undefined
 
-  return (
+  const content = (
     <>
       <button
         className={styles.fab}
@@ -97,6 +98,9 @@ export function PhoneShell({ apps, initialOpen = false, initialApp = null }: Pho
       )}
     </>
   )
+
+  // 挂到 body：避免被 DayLoop 的 fixed 容器（.wrap）困在低层叠上下文，手机必须盖住 HUD
+  return typeof document === 'undefined' ? content : createPortal(content, document.body)
 }
 
 /** 主屏图标清单（供外部校验 App 是否齐全，不参与渲染） */

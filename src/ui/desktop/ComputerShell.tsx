@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import styles from './ComputerShell.module.css'
 
 export type ComputerAppId = 'purchase' | 'flea' | 'staff' | 'recycle'
@@ -43,7 +44,7 @@ export function ComputerShell({ apps, initialOpen = false, initialApp = null }: 
 
   const active = app ? apps.find((a) => a.id === app) : undefined
 
-  return (
+  const content = (
     <>
       <button
         className={styles.fab}
@@ -101,4 +102,6 @@ export function ComputerShell({ apps, initialOpen = false, initialApp = null }: 
       )}
     </>
   )
+
+  return typeof document === 'undefined' ? content : createPortal(content, document.body)
 }
