@@ -327,5 +327,17 @@
 
 **风险/备注**
 - 仓库 public：源码 + docs + 截图全部公开；已扫过无 `sk-` / `ghp_` / API key / 手机号 / 邮箱。
+
+---
+
+## 2026-11-29 21:44 · 修复「网页版只能转视角、没有游戏内容」
+
+**用户反馈**：打开 https://2282464537.github.io/my-it-shop/ 只能转动视角，没有游戏 UI。
+
+**根因**：App.tsx 的 ui 参数默认全部为 false，裸链接走的是 hero 展示视角；只有 ?ui=day 才挂 DayLoopDemo。之前分享的是根地址，所以看起来像空场景。
+
+**修复**：readParams() 增加 ui === null && view === null 时默认进入日循环；?ui=day 与 ?view=hero 等路由不变。
+
+**验证**：324 例 / 54 文件全绿；build 402.56 kB gzip；重推 gh-pages；Edge 实开根地址已显示「开店准备 / 开门营业 / 首日引导」。
 - 未加 LICENSE（默认版权保留）；要 MIT 等协议再让用户拍板。
 - 以后发版必须重推 `gh-pages`，否则在线还是旧版；流程写进 `docs/deploy-github-pages.md`。

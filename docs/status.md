@@ -4,6 +4,7 @@
 - 公开仓库：https://github.com/2282464537/my-it-shop（master = 源码，gh-pages = 构建产物）
 - 在线试玩：**https://2282464537.github.io/my-it-shop/**（无需安装，浏览器打开即玩）
 - 验证：Edge 实开正常渲染并进入第 1 天；Pages 状态 built；发布流程见 [deploy-github-pages.md](docs/deploy-github-pages.md)
+- **21:44 修复**：根地址原来只显示可旋转的 3D 空场景（没有游戏 UI），现在裸链接默认进入日循环（开店准备 / 开门营业），已重推 gh-pages（build 402.56 kB gzip）
 - 注意：仓库 public（源码 + docs 全部公开，无密钥）；以后每次发版重推 gh-pages 即可
 
 ## 2026-11-29 11:36## 2026-11-29 11:36 · 第 7 批补丁验收（T29 急单 + 截图）
