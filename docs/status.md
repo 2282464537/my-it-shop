@@ -1,6 +1,12 @@
 # 项目状态（docs/status.md）
 
-## 2026-11-29 11:36 · 第 7 批补丁验收（T29 急单 + 截图）
+## 2026-11-29 20:42 · GitHub Pages 上线（对外试玩）
+- 公开仓库：https://github.com/2282464537/my-it-shop（master = 源码，gh-pages = 构建产物）
+- 在线试玩：**https://2282464537.github.io/my-it-shop/**（无需安装，浏览器打开即玩）
+- 验证：Edge 实开正常渲染并进入第 1 天；Pages 状态 built；发布流程见 [deploy-github-pages.md](docs/deploy-github-pages.md)
+- 注意：仓库 public（源码 + docs 全部公开，无密钥）；以后每次发版重推 gh-pages 即可
+
+## 2026-11-29 11:36## 2026-11-29 11:36 · 第 7 批补丁验收（T29 急单 + 截图）
 - **324 例 / 54 文件全绿**；build 通过（JS **402.54 kB gzip**、CSS **12.44 kB gzip**）；`DAY_STATE_VERSION = 7`。
 - **T29 急单**：第 2 天起一天最多 1 次；当天取、报酬 ×1.4（国产屏 660→924）；拒单口碑 −1；未完成次日取消 + 口碑 −5（不叠加普通超期 −2）。
 - **第 7 批截图 7 张**已提交（`docs/shots/b7-*.png`），含 1440 宽屏回归；顺手修了便签横向裁切与工作台遮挡。

@@ -307,3 +307,25 @@
 2. `d89b8e4` 用 docs 标题混提交 T29 十文件（已于 10:41 记录）；不追溯改历史。
 
 **结论**：T29 与第 7 批截图**通过验收**，第 7 批补丁可收口。下一步只剩「用户真人试玩第 1–3 天」，之后写第 8 批任务书。
+
+---
+
+## 2026-11-29 20:42 · GitHub Pages 发布（对外试玩）
+
+**用户需求**：能发给别人玩的版本 + 项目上 GitHub（Edge 里已登录账号）。
+
+**做了什么**
+- 用 Edge 已登录账号（2282464537）；本机 Windows Credential Manager 里本来就有 `git:https://github.com` 凭据（wincred），API 验证 200。
+- 创建公开仓库 **https://github.com/2282464537/my-it-shop**；`master` 已推送（125 commits）。
+- 构建 `dist` → orphan 分支 `gh-pages`（含 `.nojekyll`）→ Pages 已 built。
+- 在线地址：**https://2282464537.github.io/my-it-shop/**；README 已加「在线试玩」。
+
+**我的验证**
+- Edge 实开在线地址：3D 店面正常渲染，进入第 1 天（教学日），无白屏。
+- `curl`：index 200；`assets/index-CDb3RxC5.js` 200；`sw.js` 可访问。
+- 仓库页：README 正常、About 有 homepage、topics 已加。
+
+**风险/备注**
+- 仓库 public：源码 + docs + 截图全部公开；已扫过无 `sk-` / `ghp_` / API key / 手机号 / 邮箱。
+- 未加 LICENSE（默认版权保留）；要 MIT 等协议再让用户拍板。
+- 以后发版必须重推 `gh-pages`，否则在线还是旧版；流程写进 `docs/deploy-github-pages.md`。

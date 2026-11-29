@@ -9,7 +9,8 @@
 - 测试：**324 例 / 54 文件全绿**（`corepack pnpm test`）
 - 构建：通过，JS **402.54 kB gzip**、CSS 12.44 kB gzip
 - 存档版本：`DAY_STATE_VERSION = 7`
-- 试玩：`cd it-shop && node scripts/play.mjs` → http://127.0.0.1:5179/?ui=day&tutorial=0&hud=0
+- 在线试玩：**https://2282464537.github.io/my-it-shop/**（发别人玩用这个）
+- 本机试玩：`cd it-shop && node scripts/play.mjs` → http://127.0.0.1:5179/?ui=day&tutorial=0&hud=0
 
 ## 1. 已经做完的（按批次）
 
