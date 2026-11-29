@@ -278,3 +278,32 @@
 3. **便签与右下角手机/电脑按钮的位置**没在真机验证。
 
 **给早上的建议顺序**：先让工程会话补 T29 + 截图（半天），再做第 8 批（三面墙灰盒 + 真实操作）。**不要跳过第 8 批前的「真人玩一局」**——委托制是第一次真正改变节奏，好不好玩必须人试。
+
+---
+
+## 2026-11-29 10:41 · 接班基线（第 8 批前）
+
+- 实跑 `corepack pnpm test`：**324 passed / 54 files**；`corepack pnpm build`：通过，JS **402.26 kB gzip**、CSS 12.35 kB gzip。
+- 与 `docs/next-shift-plan.md` 写的 318 / 401.32 不一致：差额来自 **T29 急单**——提交 `d89b8e4`（标题是 docs，实际夹带 events/commission/dayLoop/UI + 6 个 commission 测试）与 `d260052`（commission.ts 微调 + balance.md）。**验收以实跑 324 为准**。
+- 仓库有未跟踪的 `docs/shots/b7-*.png`（7 张）与 `scripts/shot-batch7.mjs`（10:34–10:36 生成），初看有效：急单事件弹窗（+40%、占 1 小时）、便签叠（已交付 / 在修）。
+- 纪律问题：`d89b8e4` 混提交（docs 标题 + T29 十文件 212 行）。不追溯改历史，记一笔；后续一律一任务一提交。
+
+---
+
+## 2026-11-29 11:36 · 第 7 批补丁复核：T29 + 截图 全部通过（独立复跑）
+
+| 项 | 干活的汇报 | 我的复核 |
+|---|---|---|
+| 测试 | 324 / 54 文件，+6 | ✅ 自己跑：**324 passed (54 files)**；`git diff --numstat` 仅 +62/−1，删除的 1 行只是 import 扩写，**没有删测试、没有改旧断言** |
+| 构建 | JS 402.54 kB / CSS 12.44 kB gzip | ✅ 自己跑：`index-CDb3RxC5.js` **402.54 kB gzip**，CSS **12.44 kB gzip** |
+| 存档 | DAY_STATE_VERSION=7 不变 | ✅ `dayMigrations.ts:12` 仍是 7；没有新增字段，不需要迁移 |
+| T29 规则 | 第 2 天起、当天取、×1.4、拒单 −1、未完成 −5 不叠加 | ✅ 读 `events.ts` / `commission.ts` / `dayLoop.ts`：`urgent-phone` 权重 9 + `day >= 2`；`promiseDay = 当天`；`urgentQuote = round(base×1.4)`（660→924）；`settleUrgentMisses` 先取消再 `applyOverdue`，已取消的不会二次扣 −2 |
+| 截图 | 7 张 | ✅ 看 `b7-notes-1440.png`（三态同屏、工作台不重叠）、`b7-urgent-working.png`（急单 +40% / ¥924 / 利润 ¥405）、`b7-urgent-event.png`（+40% 弹窗）；其余文件存在且尺寸正常 |
+| 红线 | 未动 | ✅ `git diff --name-only 1931744..HEAD` 无 fixedCosts / quote / acceptance / pcOrder / reputation / difficulty |
+| 文档 | balance §13 + shift-log | ✅ 都在；§13 写清「改了什么 / 为什么 / 改前 → 改后」 |
+
+**两个小瑕疵（不退回）**
+1. 事件文案「占掉 1 小时」实际是选择 −1 小时 + 事件解析固定 +1 小时 = 2 小时；与既有 `hours` 事件同口径，但文案会让人误解，下一批统一改成「额外 1 小时」。
+2. `d89b8e4` 用 docs 标题混提交 T29 十文件（已于 10:41 记录）；不追溯改历史。
+
+**结论**：T29 与第 7 批截图**通过验收**，第 7 批补丁可收口。下一步只剩「用户真人试玩第 1–3 天」，之后写第 8 批任务书。
