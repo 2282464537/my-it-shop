@@ -30,6 +30,7 @@
 .queued .badge { background: rgba(58, 48, 33, 0.12); }
 .working .badge { background: rgba(231, 180, 106, 0.35); }
 .done .badge { background: rgba(106, 168, 113, 0.35); }
+.urgentNote { box-shadow: inset 3px 0 0 #c0392b, 0 6px 16px rgba(0, 0, 0, 0.35); }
 .late { background: #f6d3c8; }
 .late .badge { background: rgba(190, 60, 40, 0.25); color: #7a1f14; }
 .start {

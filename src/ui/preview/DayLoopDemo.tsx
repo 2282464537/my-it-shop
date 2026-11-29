@@ -90,6 +90,11 @@ export function DayLoopDemo() {
       const qo = generateOrders({ day: 1, reputation: 52 })
       return { ...base, phase: 'CustomerQueue', queue: qo.map((o) => o.customer), queueOrders: qo }
     }
+    if (presetStep === 'urgent') {
+      const urgentEvent = SHOP_EVENTS.find((e) => e.id === 'urgent-phone')
+      const qo = generateOrders({ day: 2, reputation: 52 })
+      return { ...base, day: 2, phase: 'RandomEvent', events: urgentEvent ? [urgentEvent] : [], queue: qo.map((o) => o.customer), queueOrders: qo }
+    }
     if (presetStep === 'repair') {
       return { ...base, phase: 'CustomerQueue', queue: [PRESET_REPAIR_ORDER.customer], queueOrders: [PRESET_REPAIR_ORDER] }
     }
@@ -332,6 +337,7 @@ export function DayLoopDemo() {
   }
 
   const currentOrder = state.current?.order
+  const activeCommission = currentOrder ? (state.commissions ?? []).find((c) => c.order.id === currentOrder.id) : undefined
   const repairInfo = currentOrder?.kind === 'repair' ? currentOrder.repair : undefined
   const pcOptions: PcOption[] = currentOrder && currentOrder.kind !== 'repair' ? planOptions(currentOrder) : []
   const selectedOption = pcOptions.find((o) => o.style === optionStyle) ?? pcOptions[0] ?? null
@@ -544,6 +550,7 @@ export function DayLoopDemo() {
               orderId={currentOrder.id}
               info={repairInfo}
               customer={state.current?.customer.name}
+              urgent={Boolean(activeCommission?.urgent)}
               onComplete={(outcome) => {
                 setLastRepair(outcome)
                 dispatch({

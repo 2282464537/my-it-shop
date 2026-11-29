@@ -9,7 +9,7 @@ import { buyUsed, canRefurbish, decayValue, disassembleUnit, disassemblySeed, li
 import { HIDDEN_FAULT_LABELS, INSPECTION_FEE, INSPECTION_MINUTES, acceptTradeInOffer, applyRefurbish, blindBoxesForDay, canBuyBlindBox, inspectSeller, openBlindBox, realizedSalePrice, refurbQuote, tradeInSellersForDay, type BlindBoxListing, type TradeInSeller } from './tradeIn'
 import { milestoneForDay, milestoneProgress, rewardFor, stageReviewFor } from './story'
 import { makeListing, retailBuyersForDay, type FleaState, type RetailBuyer } from './fleamarket'
-import { ACCEPT_MINUTES, applyOverdue, createCommission, finishCommission, startCommission, type Commission } from './commission'
+import { ACCEPT_MINUTES, applyOverdue, createCommission, createUrgentCommission, finishCommission, settleUrgentMisses, startCommission, type Commission } from './commission'
 
 /** 日循环阶段（老爹汉堡店式连续经营，同一店铺连续多天） */
 export type DayPhase =
@@ -176,6 +176,12 @@ export function nextPhase(phase: DayPhase): DayPhase {
   return PHASE_ORDER[Math.min(i + 1, PHASE_ORDER.length - 1)]
 }
 
+function withUrgentCommission(s: DayState): DayState {
+  const commission = createUrgentCommission(s.day)
+  if ((s.commissions ?? []).some((c) => c.id === commission.id)) return s
+  return { ...s, commissions: [...(s.commissions ?? []), commission] }
+}
+
 function applyEffects(s: DayState, effects: EventEffects): DayState {
   return {
     ...s,
@@ -251,7 +257,8 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const event = state.events.find((e) => !state.resolvedEvents.includes(e.id))
       const choice = event?.choices.find((c) => c.id === action.choiceId)
       if (!event || !choice) return state
-      const next = applyEffects(state, choice.effects)
+      const applied = applyEffects(state, choice.effects)
+      const next = choice.effects.urgentCommission ? withUrgentCommission(applied) : applied
       const resolved = [...state.resolvedEvents, event.id]
       const done = next.events.every((e) => resolved.includes(e.id))
       return { ...next, resolvedEvents: resolved, phase: done ? 'CustomerQueue' : 'RandomEvent', hour: next.hour + 1, clock: Math.min(CLOSE_MINUTES, next.clock + 60) }
@@ -585,8 +592,9 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
       const purchaseArrears = (state.purchaseArrears ?? 0) + dueArrears
       const baseReputation = dueArrears > 0 ? Math.max(0, state.reputation - 1) : state.reputation
       // 委托超期：承诺取件日已过还没做完 → 扣口碑；拖太久顾客取消（不赔钱，不 Game Over）
-      const overdue = applyOverdue(state.commissions ?? [], state.day + 1)
-      const reputation = Math.max(0, Math.min(100, baseReputation + overdue.repDelta))
+      const urgentMisses = settleUrgentMisses(state.commissions ?? [], state.day)
+      const overdue = applyOverdue(urgentMisses.list, state.day + 1)
+      const reputation = Math.max(0, Math.min(100, baseReputation + urgentMisses.repDelta + overdue.repDelta))
       return {
         ...state,
         inventory: arrivals.stock,

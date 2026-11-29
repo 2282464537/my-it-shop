@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createDayState, dayReducer, type DayState } from '../../src/game/dayLoop'
-import { applyOverdue, createCommission, promiseDaysFor, startCommission, type Commission } from '../../src/game/commission'
+import { SHOP_EVENTS, rollEvents } from '../../src/data/events'
+import { applyOverdue, createCommission, createUrgentCommission, promiseDaysFor, settleUrgentMisses, startCommission, urgentQuote, URGENT_CANCEL_REP_PENALTY, URGENT_PAY_MULTIPLIER, type Commission } from '../../src/game/commission'
+import { repairQuote } from '../../src/game/phoneRepair'
 import type { Customer, Order } from '../../src/game/orders'
 
 const customer: Customer = { id: 'c1', name: '测试客', type: 'student', patience: 60 }
@@ -62,5 +64,64 @@ describe('委托/寄放制', () => {
     const once = startCommission([a, b], a.id)
     const twice = startCommission(once, b.id)
     expect(twice.filter((x: Commission) => x.status === 'working')).toHaveLength(1)
+  })
+
+  it('急单事件第 2 天起才进池，且一天最多出现一次', () => {
+    const ev = SHOP_EVENTS.find((e) => e.id === 'urgent-phone')!
+    expect(ev).toBeDefined()
+    expect(ev.condition?.({ day: 1, reputation: 52, level: 1, cash: 12000 })).toBe(false)
+    expect(ev.condition?.({ day: 2, reputation: 52, level: 1, cash: 12000 })).toBe(true)
+    for (let seed = 1; seed <= 40; seed++) {
+      const events = rollEvents({ day: 2, reputation: 52, level: 1, cash: 12000 }, seed)
+      expect(events.filter((e) => e.id === 'urgent-phone').length).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('急单报酬 +40%，承诺日 = 接单当天', () => {
+    expect(URGENT_PAY_MULTIPLIER).toBe(1.4)
+    expect(urgentQuote(1000)).toBe(1400)
+    const c = createUrgentCommission(3)
+    expect(c.urgent).toBe(true)
+    expect(c.status).toBe('queued')
+    expect(c.promiseDay).toBe(3)
+    expect(c.order.budget).toBe(urgentQuote(repairQuote({ grade: 'third' }).suggested))
+    expect(c.order.quotedPrice).toBe(c.order.budget)
+  })
+
+  it('事件选择「接」生成急单委托，「拒」只扣口碑', () => {
+    const ev = SHOP_EVENTS.find((e) => e.id === 'urgent-phone')!
+    const base: DayState = { ...createDayState(2), phase: 'RandomEvent', events: [ev] }
+    const taken = dayReducer(base, { type: 'RESOLVE_EVENT', choiceId: 'take' })
+    expect(taken.commissions).toHaveLength(1)
+    expect(taken.commissions[0].urgent).toBe(true)
+    expect(taken.commissions[0].promiseDay).toBe(2)
+    const declined = dayReducer(base, { type: 'RESOLVE_EVENT', choiceId: 'decline' })
+    expect(declined.commissions).toHaveLength(0)
+    expect(declined.reputation).toBe(49)
+  })
+
+  it('急单当天没做完：次日取消并扣 5 点口碑（不叠加普通超期）', () => {
+    const urgent = createUrgentCommission(2)
+    const ended: DayState = { ...createDayState(2), phase: 'DayEndReport', commissions: [urgent] }
+    const next = dayReducer(ended, { type: 'NEXT_DAY' })
+    expect(next.commissions[0].status).toBe('cancelled')
+    expect(next.reputation).toBe(50 - URGENT_CANCEL_REP_PENALTY)
+  })
+
+  it('急单当天做完：次日不扣口碑', () => {
+    const urgent = { ...createUrgentCommission(2), status: 'done' as const }
+    const ended: DayState = { ...createDayState(2), phase: 'DayEndReport', commissions: [urgent] }
+    const next = dayReducer(ended, { type: 'NEXT_DAY' })
+    expect(next.commissions[0].status).toBe('done')
+    expect(next.reputation).toBe(50)
+  })
+
+  it('settleUrgentMisses 只处理到期的未完成急单', () => {
+    const due = createUrgentCommission(2)
+    const future = { ...createUrgentCommission(2), id: 'future', promiseDay: 5 }
+    const res = settleUrgentMisses([due, future], 2)
+    expect(res.cancelled).toBe(1)
+    expect(res.repDelta).toBe(-URGENT_CANCEL_REP_PENALTY)
+    expect(res.list.find((c) => c.id === future.id)?.status).toBe('queued')
   })
 })

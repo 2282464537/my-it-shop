@@ -10,6 +10,8 @@ export interface EventEffects {
   customers?: number
   hours?: number
   tipBonus?: number
+  /** 接单即生成一张「当天取」的急单委托（订单由日循环按当天生成） */
+  urgentCommission?: boolean
 }
 
 export interface EventChoice {
@@ -92,6 +94,15 @@ const CORE_EVENTS: ShopEvent[] = [
     choices: [
       { id: 'take', label: '接急修（小费+80、顾客+1，但占掉 1 小时工作台）', effects: { tipBonus: 80, customers: 1, hours: -1 } },
       { id: 'skip', label: '不接，先保正常订单', effects: {} },
+    ],
+  },
+  {
+    id: 'urgent-phone', title: '手机急单', description: '一位顾客的手机突然黑屏，今天必须修好取走，愿意多付 40%。',
+    weight: 9,
+    condition: (c) => c.day >= 2,
+    choices: [
+      { id: 'take', label: '接下急单（今天取，报酬 +40%，但要占掉 1 小时）', effects: { hours: -1, urgentCommission: true } },
+      { id: 'decline', label: '婉拒（口碑 -1，不占今天的工位）', effects: { reputation: -1 } },
     ],
   },
   {

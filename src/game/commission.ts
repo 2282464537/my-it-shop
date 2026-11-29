@@ -1,4 +1,5 @@
 import type { Customer, Order } from './orders'
+import { PHONE_MODELS, REPAIR_FAULTS, repairQuote } from './phoneRepair'
 
 /** 委托状态：排队 → 在修 → 已完成（待取/已结算）→ 已取消 */
 export type CommissionStatus = 'queued' | 'working' | 'done' | 'cancelled'
@@ -24,6 +25,10 @@ export const OVERDUE_REP_PENALTY = 2
 export const CANCEL_AFTER_DAYS = 3
 /** 接单登记本身占用的时间（分钟） */
 export const ACCEPT_MINUTES = 15
+/** 急单报酬倍率：+40%（报价按 10 元取整） */
+export const URGENT_PAY_MULTIPLIER = 1.4
+/** 急单当天没做完：次日取消，口碑 −5 */
+export const URGENT_CANCEL_REP_PENALTY = 5
 
 export function promiseDaysFor(order: Order): number {
   return order.kind === 'repair' ? REPAIR_PROMISE_DAYS : PC_PROMISE_DAYS
@@ -39,6 +44,35 @@ export function createCommission(order: Order, customer: Customer, day: number, 
     status: 'queued',
     urgent,
   }
+}
+
+/** 急单报价：基础报价 × 1.4，按 10 元取整 */
+export function urgentQuote(base: number): number {
+  return Math.round((base * URGENT_PAY_MULTIPLIER) / 10) * 10
+}
+
+/** 事件生成的急单：手机换屏，承诺当天取（第 2 天后才可能触发） */
+export function createUrgentCommission(day: number): Commission {
+  const grade = 'third' as const
+  const base = repairQuote({ grade })
+  const fault = REPAIR_FAULTS[day % REPAIR_FAULTS.length]
+  const customer: Customer = { id: 'cus-urgent-' + day, name: '阿杰（急单）', type: 'urgent', patience: 30 }
+  const price = urgentQuote(base.suggested)
+  const order: Order = {
+    id: 'ord-urgent-' + day,
+    day,
+    customer,
+    kind: 'repair',
+    budget: price,
+    deadlineDays: 0,
+    urgent: true,
+    requirements: [fault + '，今天必须取', '只换屏，不换整机', '愿意为急修多付 40%'],
+    criteria: [{ id: 'budget', label: '急修报价', kind: 'budget', target: price }],
+    suggested: { cpuScore: 0, gpuScore: 0, storageGb: 0 },
+    repair: { phoneId: PHONE_MODELS[0].id, grade, fault },
+    quotedPrice: price,
+  }
+  return createCommission(order, customer, day, true)
 }
 
 /** 同时只允许一张在修；已经有在修的就不动（纯函数） */
@@ -69,6 +103,20 @@ export function applyOverdue(list: Commission[], day: number): { list: Commissio
       return { ...c, status: 'cancelled' as CommissionStatus }
     }
     return c
+  })
+  return { list: next, repDelta, cancelled }
+}
+
+/** 急单到承诺日结束还没做完：次日取消并扣口碑（比普通超期重） */
+export function settleUrgentMisses(list: Commission[], endingDay: number): { list: Commission[]; repDelta: number; cancelled: number } {
+  let repDelta = 0
+  let cancelled = 0
+  const next = list.map((c) => {
+    if (!c.urgent || (c.status !== 'queued' && c.status !== 'working')) return c
+    if (c.promiseDay > endingDay) return c
+    repDelta -= URGENT_CANCEL_REP_PENALTY
+    cancelled += 1
+    return { ...c, status: 'cancelled' as CommissionStatus }
   })
   return { list: next, repDelta, cancelled }
 }

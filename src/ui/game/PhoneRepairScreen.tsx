@@ -19,6 +19,7 @@ import {
   type ScreenGrade,
 } from '../../game/phoneRepair'
 import { pickCardForFlop } from '../../game/knowledge'
+import { urgentQuote } from '../../game/commission'
 import { useRepairStage } from '../../three/assembly/repairStore'
 import { useSettings } from '../../game/settings'
 import styles from './PhoneRepairScreen.module.css'
@@ -32,9 +33,11 @@ export interface PhoneRepairScreenProps {
   onCancel?: () => void
   /** 演示缺工具时可传不全的工具 */
   tools?: RepairTool[]
+  /** 急单：顾客同意在正常报价上加付 40% */
+  urgent?: boolean
 }
 
-export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCancel, tools }: PhoneRepairScreenProps) {
+export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCancel, tools, urgent }: PhoneRepairScreenProps) {
   const [grade, setGrade] = useState<ScreenGrade>(info.grade)
   const [session, setSession] = useState<RepairSession>(() =>
     createRepairSession({ orderId, phoneId: info.phoneId, grade: info.grade, tools }),
@@ -42,8 +45,20 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
   const [phase, setPhase] = useState<'prepare' | 'running' | 'done'>('prepare')
   const [activeLayer, setActiveLayer] = useState<string | null>(null)
   const [lastIncident, setLastIncident] = useState<string | null>(null)
-  const options = useMemo(() => gradeOptions(), [])
-  const quote = useMemo(() => repairQuote({ grade, model: session.phone }), [grade, session.phone])
+  const options = useMemo(() => {
+    const base = gradeOptions()
+    if (!urgent) return base
+    return base.map((o) => {
+      const suggested = urgentQuote(o.suggested)
+      return { ...o, suggested, profit: suggested - o.partsCost - o.labor }
+    })
+  }, [urgent])
+  const quote = useMemo(() => {
+    const base = repairQuote({ grade, model: session.phone })
+    if (!urgent) return base
+    const suggested = urgentQuote(base.suggested)
+    return { ...base, suggested, profit: suggested - base.partsCost - base.labor }
+  }, [grade, session.phone, urgent])
   const next = repairNextLayer(session)
   const toolStatus = repairToolStatus(session.tools)
 
@@ -113,7 +128,10 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
           <h2>1B 手机换屏 · {session.phone.brand} {session.phone.model}</h2>
           <p className={styles.sub}>{customer ? customer + ' · ' : ''}{info.fault} · 3 层拆机</p>
         </div>
-        <span className={styles.stepBadge}>{phase === 'prepare' ? '准备' : phase === 'running' ? '维修中' : '已结算'}</span>
+        <div className={styles.badges}>
+          {urgent && <span className={styles.urgentBadge}>急单 +40%</span>}
+          <span className={styles.stepBadge}>{phase === 'prepare' ? '准备' : phase === 'running' ? '维修中' : '已结算'}</span>
+        </div>
       </header>
 
       <div className={styles.grades}>
@@ -134,9 +152,10 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
       <div className={styles.quote}>
         <span>配件成本 <b>¥{quote.partsCost}</b></span>
         <span>工费 <b>¥{quote.labor}</b></span>
-        <span>建议报价 <b>¥{quote.suggested}</b></span>
+        <span>{urgent ? '急单报价' : '建议报价'} <b>¥{quote.suggested}</b></span>
         <span>预计利润 <b className={styles.profit}>¥{quote.profit}</b></span>
       </div>
+      {urgent && <p className={styles.urgentHint}>急单：顾客在正常报价基础上加付 40%，已计入上方报价与利润。</p>}
 
       <div className={styles.tools}>
         {toolStatus.map((t) => (

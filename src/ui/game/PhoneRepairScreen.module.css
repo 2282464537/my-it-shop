@@ -8,7 +8,10 @@
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .head h2 { margin: 0; font-size: 15px; }
 .sub { margin: 3px 0 0; font-size: 11px; color: var(--text-dim); }
+.badges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .stepBadge { font-size: 10px; padding: 4px 8px; border-radius: 999px; background: rgba(231,180,106,0.14); color: #e7b46a; border: 1px solid rgba(231,180,106,0.35); white-space: nowrap; }
+.urgentBadge { font-size: 10px; padding: 4px 8px; border-radius: 999px; background: rgba(217,130,130,0.16); color: #f0b0a0; border: 1px solid rgba(217,130,130,0.4); white-space: nowrap; }
+.urgentHint { margin: 0; padding: 7px 9px; border-radius: 8px; font-size: 11px; color: #f0c4b4; background: rgba(217,130,130,0.09); border: 1px solid rgba(217,130,130,0.24); }
 .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .grade, .gradeOn { text-align: left; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,235,205,0.03); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 10px; }
 .grade b, .gradeOn b { font-size: 12px; }
