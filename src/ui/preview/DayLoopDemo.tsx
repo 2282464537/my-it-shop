@@ -95,6 +95,25 @@ export function DayLoopDemo() {
       const qo = generateOrders({ day: 2, reputation: 52 })
       return { ...base, day: 2, phase: 'RandomEvent', events: urgentEvent ? [urgentEvent] : [], queue: qo.map((o) => o.customer), queueOrders: qo }
     }
+    if (presetStep === 'commissions') {
+      // 截图夹具：3 张可接的换屏单，用来拍便签三态（不参与正式流程）
+      const faults = ['外屏碎裂', '触控失灵', '进水黑屏']
+      const grades: ScreenGrade[] = ['third', 'pulled', 'genuine']
+      const names = ['周姐', '小林同学', '王姐']
+      const list: Order[] = faults.map((fault, i) => {
+        const quote = repairQuote({ grade: grades[i] })
+        const budget = Math.round((quote.suggested * 1.55) / 10) * 10
+        const customer = { id: 'cus-shot-' + i, name: names[i], type: 'regular' as const, patience: 80 }
+        return {
+          id: 'ord-shot-' + i, day: 6, customer, kind: 'repair', budget, deadlineDays: 1, urgent: false,
+          requirements: [fault + '，当天能取', '只换屏，不换整机'],
+          criteria: [{ id: 'budget', label: '维修报价', kind: 'budget', target: budget }],
+          suggested: { cpuScore: 0, gpuScore: 0, storageGb: 0 },
+          repair: { phoneId: 'phone-x1', grade: grades[i], fault },
+        }
+      })
+      return { ...base, day: 6, phase: 'CustomerQueue', queue: list.map((o) => o.customer), queueOrders: list }
+    }
     if (presetStep === 'repair') {
       return { ...base, phase: 'CustomerQueue', queue: [PRESET_REPAIR_ORDER.customer], queueOrders: [PRESET_REPAIR_ORDER] }
     }
