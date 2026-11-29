@@ -42,6 +42,7 @@ const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number; openCase?: b
 function readParams() {
   if (typeof window === 'undefined') return { view: 'hero', hud: true, debug: false }
   const p = new URLSearchParams(window.location.search)
+  const ui = p.get('ui')
   return {
     view: p.get('view') ?? 'hero',
     lab: p.get('ui') === 'lab',
@@ -50,7 +51,8 @@ function readParams() {
     placement: p.get('ui') === 'placement',
     repair: p.get('ui') === 'repair',
     settlement: p.get('ui') === 'settlement',
-    day: p.get('ui') === 'day',
+    // 裸链接（没有 ui/view 参数）直接进日循环；?ui=day 保持原入口，?view=hero 等截图路由不变
+    day: ui === 'day' || (ui === null && p.get('view') === null),
     knowledge: p.get('ui') === 'knowledge',
     quote: p.get('ui') === 'quote',
     queueDemo: p.get('ui') === 'queue',
