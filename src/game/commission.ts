@@ -25,7 +25,7 @@ export const OVERDUE_REP_PENALTY = 2
 export const CANCEL_AFTER_DAYS = 3
 /** 接单登记本身占用的时间（分钟） */
 export const ACCEPT_MINUTES = 15
-/** 急单报酬倍率：+40%（报价按 10 元取整） */
+/** 急单报酬倍率：+40%（四舍五入到元） */
 export const URGENT_PAY_MULTIPLIER = 1.4
 /** 急单当天没做完：次日取消，口碑 −5 */
 export const URGENT_CANCEL_REP_PENALTY = 5
@@ -46,9 +46,9 @@ export function createCommission(order: Order, customer: Customer, day: number, 
   }
 }
 
-/** 急单报价：基础报价 × 1.4，按 10 元取整 */
+/** 急单报价：基础报价 × 1.4，四舍五入到元 */
 export function urgentQuote(base: number): number {
-  return Math.round((base * URGENT_PAY_MULTIPLIER) / 10) * 10
+  return Math.round(base * URGENT_PAY_MULTIPLIER)
 }
 
 /** 事件生成的急单：手机换屏，承诺当天取（第 2 天后才可能触发） */
