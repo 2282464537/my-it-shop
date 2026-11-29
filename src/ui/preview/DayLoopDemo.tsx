@@ -357,6 +357,7 @@ export function DayLoopDemo() {
 
   const currentOrder = state.current?.order
   const activeCommission = currentOrder ? (state.commissions ?? []).find((c) => c.order.id === currentOrder.id) : undefined
+  const hasVisibleNotes = (state.commissions ?? []).some((c) => c.status !== 'cancelled')
   const repairInfo = currentOrder?.kind === 'repair' ? currentOrder.repair : undefined
   const pcOptions: PcOption[] = currentOrder && currentOrder.kind !== 'repair' ? planOptions(currentOrder) : []
   const selectedOption = pcOptions.find((o) => o.style === optionStyle) ?? pcOptions[0] ?? null
@@ -570,6 +571,7 @@ export function DayLoopDemo() {
               info={repairInfo}
               customer={state.current?.customer.name}
               urgent={Boolean(activeCommission?.urgent)}
+              withNotes={hasVisibleNotes}
               onComplete={(outcome) => {
                 setLastRepair(outcome)
                 dispatch({

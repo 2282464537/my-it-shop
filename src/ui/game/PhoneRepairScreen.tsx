@@ -35,9 +35,11 @@ export interface PhoneRepairScreenProps {
   tools?: RepairTool[]
   /** 急单：顾客同意在正常报价上加付 40% */
   urgent?: boolean
+  /** 右侧有便签叠时，宽屏把工作台往左让 236px，避免压住便签 */
+  withNotes?: boolean
 }
 
-export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCancel, tools, urgent }: PhoneRepairScreenProps) {
+export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCancel, tools, urgent, withNotes }: PhoneRepairScreenProps) {
   const [grade, setGrade] = useState<ScreenGrade>(info.grade)
   const [session, setSession] = useState<RepairSession>(() =>
     createRepairSession({ orderId, phoneId: info.phoneId, grade: info.grade, tools }),
@@ -122,7 +124,7 @@ export function PhoneRepairScreen({ orderId, info, customer, onComplete, onCance
     : undefined
 
   return (
-    <section className={styles.panel} aria-label="手机换屏工作台" data-tutorial="Workbench">
+    <section className={[styles.panel, withNotes ? styles.withNotes : ''].join(' ')} aria-label="手机换屏工作台" data-tutorial="Workbench">
       <header className={styles.head}>
         <div>
           <h2>1B 手机换屏 · {session.phone.brand} {session.phone.model}</h2>

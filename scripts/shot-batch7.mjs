@@ -151,6 +151,12 @@ await check('便签绿（已交付）', three.includes('已交付'))
 await check('便签灰（待开工）', three.includes('待开工'))
 await shot('b7-notes-three-states.png')
 await shot('b7-note-working.png')
+// 宽屏回归：1440 下工作台让位，便签仍然完整
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+await sleep(1200)
+await check('1440 宽屏工作台仍在', await has('开始拆机'))
+await check('1440 宽屏便签仍在', (await notesText()).includes('在修'))
+await shot('b7-notes-1440.png')
 
 console.log('--- notes ---')
 console.log(three.replace(/\n+/g, ' | '))
