@@ -70,7 +70,7 @@ describe('知识卡', () => {
     const groups = groupCardsByTag()
     expect(groups.map((g) => g.tag)).toEqual(KNOWLEDGE_TAGS)
     expect(groups.reduce((n, g) => n + g.cards.length, 0)).toBe(KNOWLEDGE.length)
-    expect(KNOWLEDGE.length).toBe(13)
+    expect(KNOWLEDGE.length).toBe(15) // T33 新增 k-pcie-slot / k-tool-choice
     for (const group of groups) {
       expect(group.cards.length).toBeGreaterThan(0)
       expect(group.cards.every((c) => c.tag === group.tag)).toBe(true)

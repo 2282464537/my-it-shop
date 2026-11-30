@@ -105,6 +105,22 @@ export const KNOWLEDGE: KnowledgeCard[] = [
     codes: ['PCIE_DOWNGRADE'],
   },
   {
+    id: 'k-pcie-slot',
+    title: 'PCIe 槽位：显卡只认最长的 x16',
+    tag: 'compat',
+    headline: '显卡要插最长的 PCIe x16 槽，短槽是 x1/x4，插不进去。',
+    body: 'PCIe 插槽长度不同：x16 最长，给显卡用；x1/x4 短槽通常插网卡、声卡或扩展卡。防呆缺口位置也不同，硬插会顶坏金手指。装显卡前先看主板丝印上的 PCIE_X16 标识。',
+    keywords: ['显卡', 'PCIe', 'x16', '插槽'],
+  },
+  {
+    id: 'k-tool-choice',
+    title: '拧显卡螺丝：十字螺丝刀',
+    tag: 'repair',
+    headline: '固定显卡用十字螺丝刀；镊子 / 撬片只能拆排线，不能拧螺丝。',
+    body: '显卡挡板螺丝是十字槽，要用对应批头；用镊子或撬片硬拧会把螺丝拧花，拆装都变难。拆排线才用镊子/撬片，工具选错不是手劲问题。',
+    keywords: ['螺丝刀', '镊子', '拧螺丝', '工具'],
+  },
+  {
     id: 'k-screen',
     title: '换屏：屏总成、排线、贴合',
     tag: 'repair',

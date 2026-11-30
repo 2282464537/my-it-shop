@@ -7,11 +7,25 @@
  * 3. 每天开门 → dailyCard（确定性轮换，让玩家每天看到一张新卡）
  */
 import { KNOWLEDGE, KNOWLEDGE_TAGS, type KnowledgeCard, type KnowledgeTag } from '../data/knowledge'
+import type { DragError } from './dragAssembly'
 
 export type { KnowledgeCard }
 
 /** 全部卡（只读） */
 export const ALL_CARDS: readonly KnowledgeCard[] = KNOWLEDGE
+
+const DRAG_ERROR_CARDS: Record<DragError, string | null> = {
+  'wrong-slot': 'k-pcie-slot',
+  'no-tool': 'k-tool-choice',
+  'wrong-tool': 'k-tool-choice',
+  'dropped-outside': null,
+}
+
+/** T32 拖拽错误 → 知识卡 */
+export function cardForDragError(error: DragError): KnowledgeCard | undefined {
+  const id = DRAG_ERROR_CARDS[error]
+  return id ? KNOWLEDGE.find((c) => c.id === id) : undefined
+}
 
 /** 规则码 → 卡（没有对应卡时返回 undefined，调用方自己降级） */
 export function cardByCode(code: string): KnowledgeCard | undefined {

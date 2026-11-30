@@ -4,7 +4,7 @@ import { mergedBoxes } from '../geometry'
 import { concreteTexture, pegboardTexture } from '../materials'
 
 /** 空工作室：水泥地 + 暖灰墙 + 百叶窗 + 洞洞板工具墙 + 货架与纸箱 */
-export function StudioRoom() {
+export function StudioRoom({ trayGpu = true }: { trayGpu?: boolean } = {}) {
   const floorMap = useMemo(() => {
     const tex = concreteTexture()
     tex.wrapS = THREE.RepeatWrapping
@@ -217,9 +217,11 @@ export function StudioRoom() {
 
       {/* 右墙显卡托盘（T33 拖拽起点） */}
       <mesh geometry={rightTray} material={woodMat} castShadow />
-      <mesh position={[1.47, 1.005, -0.16]} material={gpuMat} castShadow>
-        <boxGeometry args={[0.22, 0.05, 0.04]} />
-      </mesh>
+      {trayGpu && (
+        <mesh position={[1.47, 1.005, -0.16]} material={gpuMat} castShadow raycast={() => null}>
+          <boxGeometry args={[0.22, 0.05, 0.04]} />
+        </mesh>
+      )}
 
       {/* 货架与纸箱（后墙） */}
       <mesh geometry={shelf} material={woodMat} castShadow />

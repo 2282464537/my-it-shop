@@ -1,0 +1,36 @@
+.panel {
+  width: 330px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(24, 27, 29, 0.94);
+  border: 1px solid rgba(231, 180, 106, 0.28);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  color: #e8dfd0;
+  pointer-events: auto;
+}
+.head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.head h2 { margin: 0; font-size: 15px; color: #f0d6a8; }
+.sub { margin: 4px 0 0; font-size: 11px; color: #9d9384; line-height: 1.5; }
+.badge, .ready { font-size: 10px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.badge { color: #e7b46a; background: rgba(231, 180, 106, 0.12); border: 1px solid rgba(231, 180, 106, 0.3); }
+.ready { color: #9fd3a6; background: rgba(159, 211, 166, 0.12); border: 1px solid rgba(159, 211, 166, 0.35); }
+.steps { display: flex; gap: 6px; margin: 12px 0 8px; }
+.steps span { flex: 1; text-align: center; font-size: 10px; padding: 5px 0; border-radius: 6px; color: #8f8578; border: 1px solid rgba(255, 235, 205, 0.1); }
+.steps .stepOn { color: #f0d6a8; border-color: rgba(231, 180, 106, 0.45); background: rgba(231, 180, 106, 0.1); }
+.hint { margin: 0 0 10px; font-size: 11px; line-height: 1.55; color: #c9bda9; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.tool, .toolOn, .ghost, .primary {
+  min-height: 44px; padding: 8px 10px; border-radius: 8px; font-size: 11px; cursor: pointer;
+  border: 1px solid rgba(255, 235, 205, 0.15); background: rgba(255, 235, 205, 0.05); color: #d8c9ad;
+}
+.toolOn { border-color: rgba(231, 180, 106, 0.55); background: rgba(231, 180, 106, 0.16); color: #f0d6a8; }
+.tool:disabled, .primary:disabled, .ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+.errorBox { margin-top: 10px; padding: 8px; border-radius: 8px; background: rgba(217, 130, 130, 0.1); border: 1px solid rgba(217, 130, 130, 0.3); font-size: 11px; color: #e6b0a4; }
+.card { margin-top: 7px; padding: 7px; border-radius: 6px; background: rgba(231, 180, 106, 0.08); border: 1px solid rgba(231, 180, 106, 0.25); color: #d8c9ad; }
+.card span { display: block; font-size: 9px; color: #e7b46a; margin-bottom: 3px; }
+.card strong { display: block; font-size: 11px; color: #f0d6a8; }
+.card p { margin: 3px 0 0; font-size: 10px; line-height: 1.5; color: #a99e8d; }
+.foot { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.ghost, .primary { flex: 1; min-width: 90px; }
+.primary { border-color: rgba(159, 211, 166, 0.35); background: rgba(159, 211, 166, 0.14); color: #d5efd8; }
+.attempts { margin: 8px 0 0; font-size: 9px; color: #8f8578; }

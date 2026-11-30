@@ -12,7 +12,10 @@ import { AssemblyDemo } from './ui/preview/AssemblyDemo'
 import { PlacementDemo } from './ui/preview/PlacementDemo'
 import { PlacementAnim } from './three/assembly/PlacementAnim'
 import { PhoneRepairDemo } from './ui/preview/PhoneRepairDemo'
+import { DragAssemblyDemo } from './ui/preview/DragAssemblyDemo'
 import { PhoneRepair3D } from './three/assembly/PhoneRepair3D'
+import { DragAssemblyStage } from './three/assembly/DragAssemblyStage'
+import { useDragAssembly } from './three/assembly/dragStore'
 import { DayLoopDemo } from './ui/preview/DayLoopDemo'
 import { QuoteDemo } from './ui/preview/QuoteDemo'
 import { QueueDemo } from './ui/preview/QueueDemo'
@@ -37,6 +40,7 @@ const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number; openCase?: b
   mb: { pos: [0.17, 1.2, -0.05], target: [0.17, 0.762, -0.56], fov: 28 },
   top: { pos: [0.0, 3.4, -0.55], target: [0.0, 0.7, -0.6], fov: 42 },
   stage: { pos: [0.72, 1.16, 1.0], target: [0.03, 0.92, -0.5], fov: 40 },
+  drag: { pos: [1.0, 1.25, 1.55], target: [0.45, 0.9, -0.45], fov: 55 },
 }
 
 function readParams() {
@@ -50,6 +54,7 @@ function readParams() {
     assembly: p.get('ui') === 'assembly',
     placement: p.get('ui') === 'placement',
     repair: p.get('ui') === 'repair',
+    drag: p.get('drag') === '1',
     settlement: p.get('ui') === 'settlement',
     // 裸链接（没有 ui/view 参数）直接进日循环；?ui=day 保持原入口，?view=hero 等截图路由不变
     day: ui === 'day' || (ui === null && p.get('view') === null),
@@ -63,7 +68,7 @@ function readParams() {
 }
 
 export default function App() {
-  const { view, hud, debug, lab, curve, knowledge, assembly, placement, repair, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
+  const { view, hud, debug, lab, curve, knowledge, assembly, placement, repair, drag, settlement, day, quote, queueDemo, quality: qualityParam } = readParams()
   const autoQuality = useEffectiveQuality()
   const quality = qualityParam === 'perf' ? 'perf' : qualityParam === 'high' ? 'high' : autoQuality
   const reducedMotion = useSettings((s) => s.reducedMotion)
@@ -75,8 +80,9 @@ export default function App() {
   if (lab) return <PanelLab />
   if (curve) return <CurvePage />
   if (knowledge) return <KnowledgeBook />
-  const preset = VIEWS[view] ?? VIEWS.hero
-  const stageUi = assembly || placement || repair
+  const preset = VIEWS[drag ? 'drag' : view] ?? VIEWS.hero
+  const stageUi = assembly || placement || repair || drag
+  const dragVisible = useDragAssembly((s) => s.visible)
 
   return (
     <div className="app-shell">
@@ -95,11 +101,12 @@ export default function App() {
         <fog attach="fog" args={['#171a1c', 3.6, 9]} />
         <StudioLights />
         <Suspense fallback={null}>
-          <StudioRoom />
+          <StudioRoom trayGpu={!dragVisible} />
           <Workbench />
-          {!stageUi && <BenchmarkShowcase openCase={preset.openCase} />}
-          {(assembly || placement) && <PlacementAnim />}
+          {!stageUi && !dragVisible && <BenchmarkShowcase openCase={preset.openCase} />}
+          {(placement || (assembly && !drag)) && <PlacementAnim />}
           {(repair || day) && <PhoneRepair3D />}
+          {(drag || day) && <DragAssemblyStage />}
           <ContactShadows
             position={[-0.1, 0.7535, -0.55]}
             scale={2.6}
@@ -143,7 +150,8 @@ export default function App() {
           </EffectComposer>
         )}
       </Canvas>
-      {assembly && <AssemblyDemo />}
+      {assembly && !drag && <AssemblyDemo />}
+      {assembly && drag && <DragAssemblyDemo />}
       {placement && <PlacementDemo />}
       {repair && <PhoneRepairDemo />}
       {settlement && <SettlementDemo />}
