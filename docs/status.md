@@ -5,6 +5,7 @@
 - 任务书：docs/task-batch-8.md（T31–T35；先灰盒、只验证 GPU 单件、不改存档、不装依赖、不推 gh-pages）。
 - 关键验收：鼠标 30 秒完成「墙上取卡 → 拖到 PCIe → 螺丝刀拧好」，装错必须出知识卡；拖拽时不能转相机。
 - 当前基线：324 例 / 54 文件，build 402.56 kB gzip，DAY_STATE_VERSION = 7。
+- **14:05 子 Agent 模型池**：豆包 DeepSeek Flash + teleai 的 telechat3-438b-a24b / xing4.0-29b-a4b / xing4.0-29b-intent / xing4.1-preview 已写入 DSH desktop profile 的 subagent 白名单；**需重启 DSH 后新会话生效**，详见 docs/subagent-models.md。
 
 ## 2026-11-29 20:42 · GitHub Pages 上线（对外试玩）
 - 公开仓库：https://github.com/2282464537/my-it-shop（master = 源码，gh-pages = 构建产物）

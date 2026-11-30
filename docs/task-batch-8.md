@@ -181,3 +181,13 @@ b8-walls-1280.png · b8-walls-1440.png · b8-drag-lift.png · b8-wrong-slot.png 
 ## 8. 一句话验收
 
 **玩家只用鼠标，从墙上拿一张显卡、拖进机箱、选对螺丝刀拧好，然后才能交付；装错会被告知为什么，不是静默失败。**
+
+---
+
+## 9. 子 Agent 模型池（2026-11-30 新增）
+
+- 完整清单与 DSH 配置位置：docs/subagent-models.md。
+- 工作会话应把**独立小任务**优先派给子 agent：读文件、跑搜索、生成规格、单测补齐、截图核对。
+- **核心逻辑自己写**：日循环、结算、存档迁移、数值、T32 拖拽状态机不派子 agent。
+- 若 list_subagent_models 里没有 doubao / teleai：说明 DSH 未重启或该会话未加载白名单；不要硬试，汇报里写明，继续用 our-free-model 兜底。
+- 子 agent 不许改 package.json / vite.config / tsconfig / lockfile，不许装依赖；派工记录写 docs/agent-log.md。

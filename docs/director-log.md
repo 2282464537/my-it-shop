@@ -358,3 +358,21 @@
 **明确不做**：8 个零件全拖拽、精细材质、存档迁移、推 gh-pages（顾问验收后发）。
 
 **验收**：鼠标 30 秒完成一次「取卡→装卡→拧好」；装错必须出知识卡；drag 不转相机；draw calls ≤140；324→新增测试全绿。
+
+---
+
+## 2026-11-30 14:05 · 把豆包 / teleai 模型加入子 Agent 白名单
+
+**用户**：在设置 → 模型里加了豆包 DeepSeek Flash 和 teleai 的 4 个模型，要求像 OFM 一样可被干活会话调用。
+
+**排查**
+- list_subagent_models() 当前只返回 qoder / codearts / our-free-model；直接试 doubao / teleai 都报 "not allowed for this Session"。
+- 找到 DSH 桌面版 profile：C:/Users/Administrator/.dsh/profiles/desktop/cordis.patch.yml，其中 subagent-model-selection-settings.allowedModels 是白名单。
+- 豆包模型 id 从 dsh-connect-doubao.settings.json 确认为 person-deepseek-v4-1-flash-261017；teleai 模型 id 从 patch file 的 teleai provider 段确认。
+
+**处理**
+- 已在 allowedModels 追加：doubao/person-deepseek-v4-1-flash-261017；teleai/telechat3-438b-a24b、xing4.0-29b-a4b、xing4.0-29b-intent、xing4.1-preview。
+- 新文件 docs/subagent-models.md 记录路由、生效条件、派工规则；task-batch-8.md 增加第 9 节。
+- **注意**：DSH 的模型白名单在启动时加载，当前会话不热更新；需要重启 DSH 后新开的干活会话才会看到。重启后让干活会话先跑 list_subagent_models() 复核并记 agent-log。
+
+**未改项目代码**：只改 DSH 用户配置 + docs。
