@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { beginDrag, resetDrag, screw, selectTool, type DragState, type DragTool } from '../../game/dragAssembly'
+import { resetDrag, screw, selectTool, type DragState, type DragTool } from '../../game/dragAssembly'
 
 interface DragAssemblyStore {
   visible: boolean
@@ -20,5 +20,5 @@ export const useDragAssembly = create<DragAssemblyStore>((set, get) => ({
   setState: (state) => set({ state }),
   pickTool: (tool) => set({ state: selectTool(get().state, tool) }),
   doScrew: () => set({ state: screw(get().state) }),
-  reset: () => set({ state: beginDrag('gpu') }),
+  reset: () => set({ state: resetDrag() }),
 }))
