@@ -24,10 +24,12 @@ import { FlopDrawer } from '../game/FlopDrawer'
 import { EndingCard } from '../game/EndingCard'
 import { TutorialCoach } from '../tutorial/TutorialCoach'
 import { CommissionNotes } from '../game/CommissionNotes'
+import { DragAssemblyPanel } from '../game/DragAssemblyPanel'
 import { shouldShowTutorial } from '../tutorial/tutorialGate'
 import { PhoneRepairScreen } from '../game/PhoneRepairScreen'
 import { PhoneShell, type PhoneAppDef } from '../phone/PhoneShell'
 import { isPhoneAppId, type PhoneAppId } from '../phone/phoneState'
+import { useSettings } from '../../game/settings'
 import { PurchaseApp } from '../phone/PurchaseApp'
 import { ComputerShell, isComputerAppId, type ComputerAppDef, type ComputerAppId } from '../desktop/ComputerShell'
 import { leftRailFor } from '../layout/leftRail'
@@ -189,6 +191,11 @@ export function DayLoopDemo() {
         ],
       }
     }
+    if (presetStep === 'workbench') {
+      const pool = generateOrders({ day: 6, reputation: 60, totalProfit: 12000 })
+      const order = pool.find((o) => o.kind !== 'repair') ?? pool[0]
+      return { ...base, day: 6, phase: 'Workbench', clock: 600, hour: 10, current: { customer: order.customer, order } }
+    }
     if (presetStep === 'settle') {
       const order: Order = {
         id: 'ord-settle', day: 1,
@@ -286,6 +293,8 @@ export function DayLoopDemo() {
   const [lastRepair, setLastRepair] = useState<RepairOutcome | null>(null)
   const [showFlops, setShowFlops] = useState(false)
   const [shopMessage, setShopMessage] = useState<string | undefined>(undefined)
+  const [keyboardMode, setKeyboardMode] = useState(false)
+  const reducedMotion = useSettings((s) => s.reducedMotion)
 
   const tutorialParam = useMemo(() => {
     if (typeof window === 'undefined') return null
@@ -588,19 +597,31 @@ export function DayLoopDemo() {
             />
           )
         }
+        if (!keyboardMode && !reducedMotion) {
+          return (
+            <div data-tutorial="Workbench">
+              <DragAssemblyPanel
+                title="本单装配 · 显卡"
+                onFinish={() => dispatch({ type: 'FINISH_BUILD' })}
+                onKeyboardMode={() => setKeyboardMode(true)}
+              />
+            </div>
+          )
+        }
         return (
           <div className={styles.card} data-tutorial="Workbench">
-            <h2>本单装配</h2>
+            <h2>本单装配（键盘模式）</h2>
             {selectedOption ? (
               <>
                 <p>方案：{selectedOption.label} · {describeBuild(selectedOption.build)}</p>
                 <p>配件成本 ¥{selectedOption.build.cost} · 预计 {selectedOption.build.perf.fps1080} 帧 · 返修率 {Math.round(selectedOption.repairRisk * 100)}%</p>
-                <p className={styles.hintLine}>3D 工作台可自由装配；这里按所选方案完成装配。</p>
+                <p className={styles.hintLine}>键盘 / 减少动效模式：按所选方案一键完成装配。</p>
               </>
             ) : (
               <p>在 3D 工作台完成装配后点击这里继续。</p>
             )}
             <button className={styles.primary} onClick={() => dispatch({ type: 'FINISH_BUILD' })}>装配完成，进入交付</button>
+            {!reducedMotion && <button className={styles.ghost} onClick={() => setKeyboardMode(false)}>切回拖拽模式</button>}
           </div>
         )
       case 'Delivery': {
