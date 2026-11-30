@@ -40,3 +40,6 @@
 | 2026-11-27 23:20 | PWA + 390×844 手机布局 | lead | deepseek-v4.1-flash-1017 | max | 成功 | manifest/图标/SW；离线重载验证通过；按钮 44px |
 | 2026-11-27 23:22 | 3 天平衡模拟 + 数值漏洞修复 | lead | deepseek-v4.1-flash-1017 | max | 成功 | PC+换屏各 2 单；保本线拒单；事件无“全赢”选项；113 例全绿 |
 | 2026-11-27 23:30 | MVP 收口 + README/status/截图 | lead | deepseek-v4.1-flash-1017 | max | 成功 | 113 例全绿；build 通过；截图/性能/离线记录完成 |
+| 2026-11-30 14:18 | 子 Agent 模型池复核 | lead | - | - | 注意 | list_subagent_models 只有 qoder / codearts / our-free-model；doubao / teleai 未加载（DSH 未重启），按用户指示不硬试，继续 our-free-model 兜底 |
+| 2026-11-30 15:16 | Batch 8 独立审查 | b8-review | our-free-model/deepseek-v4.1-flash-free | - | 失败（无 closing message） | 按规则换模型 |
+| 2026-11-30 15:16 | Batch 8 独立审查重试 | b8-review-2 | our-free-model/mimo-v2.6-flash-free | - | 失败（无 closing message） | 连续 2 次失败 → 主 agent 自审 |

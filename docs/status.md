@@ -1,5 +1,11 @@
 # 项目状态（docs/status.md）
 
+## 2026-11-30 15:10 · 第 8 批收口（三面墙灰盒 + 单件拖拽）
+- **338 例 / 56 文件全绿**；build 通过（JS **407.00 kB gzip**、CSS **12.85 kB gzip**）；DAY_STATE_VERSION = 7。
+- T31 三面墙灰盒 + 左墙配件 / 右墙工具道具；T32 拖拽纯状态机；T33 GPU 单件拖拽 + 螺丝刀 + 错误知识卡；T34 接进日循环 Workbench（未装好禁用、键盘模式兜底）。
+- 截图：b8-walls-1280.png / b8-walls-1440.png / b8-drag-lift.png / b8-wrong-slot.png / b8-screwed.png / b8-day-gate.png / b8-day-done.png。
+- 已知：RTX 3060 的 ≥55fps 需顾问真机复核（本班只有 headless SwiftShader）；T33 单 commit 17 文件超 15 文件软限，原因见 docs/shift-log-2026-11-30-batch8.md。
+
 ## 2026-11-30 11:55 · 第 8 批任务书下发（三面墙灰盒 + 鼠标真实装配）
 - 用户 11:50 确认「体验完了」，按 design-vision 第 9/10 节进入第 8 批。
 - 任务书：docs/task-batch-8.md（T31–T35；先灰盒、只验证 GPU 单件、不改存档、不装依赖、不推 gh-pages）。
