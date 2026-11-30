@@ -39,6 +39,8 @@ export function StudioLights() {
         shadow-bias={-0.0008}
       />
       <pointLight position={[0.3, 1.78, -0.42]} intensity={2.2} color="#ffdcb8" distance={1.6} decay={2} />
+      {/* 右墙工具墙补光：让洞洞板/工具色块在默认视角可读 */}
+      <pointLight position={[1.15, 1.65, -0.25]} intensity={1.4} color="#ffe3c2" distance={2.2} decay={2} />
     </group>
   )
 }

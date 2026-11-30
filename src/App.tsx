@@ -29,7 +29,7 @@ import { useEffectiveQuality } from './three/qualityStore'
 type Vec3 = [number, number, number]
 
 const VIEWS: Record<string, { pos: Vec3; target: Vec3; fov: number; openCase?: boolean }> = {
-  hero: { pos: [0.45, 1.32, 1.35], target: [0.0, 0.88, -0.6], fov: 38 },
+  hero: { pos: [0.35, 1.45, 2.0], target: [0.0, 0.9, -0.62], fov: 60 },
   gpu: { pos: [0.24, 0.97, -0.2], target: [-0.02, 0.795, -0.58], fov: 28 },
   g2: { pos: [0.25, 1.15, 0.85], target: [-0.02, 0.85, -0.6], fov: 34 },
   casegame: { pos: [0.42, 1.22, 0.9], target: [-0.55, 0.9, -0.62], fov: 34, openCase: true },
