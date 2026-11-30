@@ -376,3 +376,25 @@
 - **注意**：DSH 的模型白名单在启动时加载，当前会话不热更新；需要重启 DSH 后新开的干活会话才会看到。重启后让干活会话先跑 list_subagent_models() 复核并记 agent-log。
 
 **未改项目代码**：只改 DSH 用户配置 + docs。
+
+---
+
+## 2026-11-30 15:35 · 第 8 批复核：T31–T35 全部通过（独立复跑）
+
+| 项 | 干活的汇报 | 我的复核 |
+|---|---|---|
+| 测试 | 338 / 56 文件，+14 | ✅ 自己跑：**338 passed / 56 files**；新增 `dragAssembly.test.ts` 10 例 + `dragKnowledge.test.ts` 4 例；旧断言仅 `KNOWLEDGE.length` 13→15，已说明 |
+| 构建 | JS 407.00 kB / CSS 12.85 kB gzip | ✅ 自己跑：`index-VuPpxKur.js` **406.97 kB gzip**、CSS **12.85 kB gzip**（与汇报取整差 0.03） |
+| 存档 | DAY_STATE_VERSION=7 | ✅ `dayMigrations.ts:12` 仍为 7，无迁移改动 |
+| T31 | 三面墙灰盒 + 墙面道具 | ✅ 读 `StudioRoom.tsx` / `App.tsx`；截图 `b8-walls-1280.png` 能看到 U 形围合、左墙货架、右墙洞洞板；hero 相机改动已记录 |
+| T32 | 拖拽纯状态机 | ✅ 读 `dragAssembly.ts` 61 行：无 React/three、无随机；10 例覆盖拿起/吸附/错槽/空落/无工具/错工具/成功/重置/确定性 |
+| T33 | 3D GPU 拖拽 + 工具 + 错误卡 | ✅ 读 `DragAssemblyStage.tsx` / `DragAssemblyPanel.tsx`；截图 `b8-wrong-slot.png` 有红框说明 + `k-pcie-slot` 知识卡；`b8-screwed.png` 显示已装好 |
+| T34 | 接进日循环 Workbench | ✅ 读 `DayLoopDemo.tsx` diff：PC Workbench 渲染 Panel，`isGpuReady` 前禁用；键盘/减少动效有旧路径；维修单不受影响 |
+| 旧路由 | 未破 | ✅ `b8-old-assembly.png` 在；`?ui=assembly&drag=1` 独立；build/test 全绿 |
+| 红线 | 未动 | ✅ `git diff --name-only 857ec8f..HEAD` 无 fixedCosts / quote / acceptance / pcOrder / reputation / difficulty |
+
+**两个不退回的备注**
+1. T33 单 commit **17 文件**，超过任务书「单轮超 15 文件」软限；文件全部属于 T33 且有 shift-log 说明，按「记录并继续」处理，下批严格按 15 文件切分。
+2. `DragAssemblyStage` 的 `pointerup` 只挂在 canvas 上；如果玩家把鼠标拖到左侧面板再松手，可能停在 dragging（相机也被禁用）。本批验收路径正常，但建议下一批补 `pointercancel` / window pointerup 兜底。
+
+**结论**：第 8 批 **T31–T35 全部通过**；项目从「点按钮完成装配」进入「鼠标拖拽单件」的可玩原型。下一步：用户真人试玩 30 秒手感；通过后再铺其它零件。

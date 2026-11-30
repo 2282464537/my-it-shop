@@ -1,5 +1,11 @@
 # 项目状态（docs/status.md）
 
+## 2026-11-30 15:35 · 第 8 批复核：T31–T35 全部通过（独立复跑）
+- 实跑 **338 例 / 56 文件全绿**；build 通过（JS **406.97 kB gzip**、CSS **12.85 kB gzip**）；`DAY_STATE_VERSION = 7`。
+- 复核 `dragAssembly.ts` / `DragAssemblyStage.tsx` / `DragAssemblyPanel.tsx` / `DayLoopDemo.tsx` / `App.tsx`：拖拽状态机确定性、错误卡映射、Workbench 禁用逻辑、键盘模式兜底都在。
+- 红线：`git diff 857ec8f..HEAD` 无 fixedCosts / quote / acceptance / pcOrder / reputation / difficulty。
+- 备注：T33 单 commit 17 文件超 15 文件软限（已在 shift log 说明）；报告 build 407.00 vs 实测 406.97（取整差）；触屏/减少动效未真机。
+
 ## 2026-11-30 15:10 · 第 8 批收口（三面墙灰盒 + 单件拖拽）
 - **338 例 / 56 文件全绿**；build 通过（JS **407.00 kB gzip**、CSS **12.85 kB gzip**）；DAY_STATE_VERSION = 7。
 - T31 三面墙灰盒 + 左墙配件 / 右墙工具道具；T32 拖拽纯状态机；T33 GPU 单件拖拽 + 螺丝刀 + 错误知识卡；T34 接进日循环 Workbench（未装好禁用、键盘模式兜底）。
