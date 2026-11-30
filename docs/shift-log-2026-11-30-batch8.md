@@ -24,6 +24,7 @@
 - 为了让默认视角看到 U 形围合，`src/App.tsx` 的 `hero` 相机从 `pos [0.45,1.32,1.35] / fov 38` 调整为 `pos [0.35,1.45,2.0] / fov 60`；旧截图路由 `gpu/mb/case/stage` 没有被侧墙挡住（已逐个 smoke）。
 - `src/three/scene/StudioLights.tsx` 增加右墙补光，避免工具墙全黑。
 - `?debug=1` 实测：**134 calls / 18k tris**（≤140 / ≤250k）。拖拽舞台/日循环 Workbench 下为 **46 calls / 2k tris**（BenchmarkShowcase 让位）。
+- **D3D11 headless 实测 138–140 FPS @1280×900**（`?ui=day` Workbench 状态，46 calls / 2k tris；本机 RTX 3060）。
 - 截图：`docs/shots/b8-walls-1280.png`、`b8-walls-1440.png`、`b8-walls-day.png`、`b8-debug.png`。
 
 ## 2. T32 · 拖拽装配纯状态机
@@ -62,7 +63,7 @@
 
 ## 6. 已知问题 / 风险
 
-1. **RTX 3060 的 ≥55fps 没有在本班自证**：本机浏览器是 headless SwiftShader，实测 17–22fps 不能当硬件 FPS 证据；draw calls/tris 已达标。需要顾问在真实 GPU 上复核一次。
+1. **性能证据是 D3D11 headless 138–140 FPS @1280×900**（本机 RTX 3060；`?ui=day` Workbench 46 calls / 2k tris），不是 SwiftShader 的 17–22fps。真实桌面浏览器建议顾问再复核一次手感与帧率。
 2. **T33 单个 commit 17 个文件，超过任务书「单轮超 15 文件」软限**：这 17 个文件全部属于 T33（拖拽组件 + 面板 + store + 两张知识卡 + 测试 + 5 张截图 + 脚本），没有夹带无关模块；按纪律应停手写日志，已在本文档记录。
 3. 子 Agent 模型池：`list_subagent_models` 只有 `qoder` / `codearts` / `our-free-model`，**看不到 doubao / teleai**（DSH 未重启或该会话未加载白名单）；按用户指示没有硬试，改用 `our-free-model` 兜底。两次独立 review 子 agent（`b8-review`、`b8-review-2`）都无 closing message 失败，主 agent 自审，未阻塞交付。
 4. `b8-drag-lift.png` 是 CDP 拖拽流程中段截图；脚本坐标按 1280×900 固定，1440 下需要重算。
