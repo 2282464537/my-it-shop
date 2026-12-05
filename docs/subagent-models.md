@@ -31,7 +31,27 @@ subagent-model-selection-settings.allowedModels 已追加：
 - 子 agent 不许改 package.json / vite.config / tsconfig / lockfile，不许装依赖。
 - 派工记录写进 docs/agent-log.md（沿用旧规矩）。
 
-## 4. 当前状态
+## 4. 2026-12-06 实测（lead 会话）
+
+| Provider / Model | 结果 |
+|---|---|
+| codearts / deepseek-v4.1-flash-1017 | ✅ 子 agent 正常完成，closing message = OK |
+| codearts / openpangu-2.1-pro | ✅ 子 agent 正常完成，closing message = OK |
+| qoder / dfmodel | ❌ 2 次都激活但无 closing message（失败） |
+| our-free-model / big-pickle | ❌ 无 closing message（失败） |
+| our-free-model / deepseek-v4.1-flash-free | ❌ 无 closing message（失败） |
+| our-free-model / nemotron-3.5-lightning-free | ❌ 无 closing message（失败） |
+| our-free-model / stepfun-ai/step-5-preview | ⏱ 3 分钟未结束，已手动停止 |
+| doubao / person-deepseek-v4-1-flash-261017 | ❌ child LLM route not allowed for this Session |
+| teleai / telechat3-438b-a24b | ❌ child LLM route not allowed for this Session |
+
+**结论**
+- 当前 lead 会话实际可用：**codearts 两个模型**；qoder 与 OFM 的多个模型能激活但无产出；doubao / teleai 被会话策略拒绝。
+- 截图里的「接手 it-shop 项目第七批任务」会话自报同样只有 qoder / codearts / our-free-model，且两次 OFM 审查子 agent 都无 closing message；结论一致。
+- NekoAPI 是生图渠道，不是 LLM 子 agent provider，list_subagent_models 不会列出，不能作为子 agent 调用。
+- 虽然 ~/.dsh/profiles/desktop/cordis.patch.yml 已写入 doubao/teleai allowedModels，但运行中的会话策略没有加载它（可能被当前 Agent 预设覆盖）。要真正放开，需要在「Agent 预设 / 子 Agent 模型」里把这两组模型加入当前预设，重启 DSH 后新会话生效。
+
+## 5. 当前状态
 
 - 2026-11-30 14:03 已写入 desktop profile patch；当前会话仍只显示 qoder / codearts / our-free-model（未重启）。
 - 重启后由干活会话用 list_subagent_models() 复核一次，并把结果写进 docs/agent-log.md。
